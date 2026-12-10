@@ -19,15 +19,15 @@
 | 4 Validation + sensitivity | ✅ AUC 0.90, MC 2000, notebook, methodology |
 | 5 Web export | ✅ 8.9 MB, format doc, data-check page, tests |
 | 6 Web app | ✅ map, presets, sliders, constraints, rankings, detail, mobile; CI + Pages workflow |
-| 7 Polish | ⏳ |
-| 8 Final audit | ⏳ |
+| 7 Polish | ✅ README case study, screenshots + GIF, badges, 54 tests (48 % cov) |
+| 8 Final audit | ✅ clean clone: `uv sync --frozen && make all` exit 0 (~9 min); all committed docs/figures regenerate byte-identical |
 
 ## Phase 1 acceptance criteria
 - `make layers` → `data/processed/h3_r4_indicators.parquet` with indicators (≥3: temperature, solar, seismic)
 - tests cover grid + aggregation; QA figure per layer in `docs/figures/`; summary stats table
 
 ## Next step
-Phase 7: README case study (Mermaid, screenshots, findings, badges), coverage report, tag v1.0.0.
+Done: v1.0.0 tagged, PR into main opened. Remaining for the owner: enable GitHub Pages (Source: GitHub Actions) after merge.
 
 ## Open issues
 - Network allowlist is restrictive (only package registries, raw.githubusercontent.com).
