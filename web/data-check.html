@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Web asset check · AI Data Centre Siting Index</title>
+    <style>
+      body { font: 14px/1.5 system-ui, sans-serif; margin: 2rem; max-width: 60rem; }
+      table { border-collapse: collapse; } td, th { padding: 2px 10px; border-bottom: 1px solid #ddd; text-align: left; }
+      .ok { color: #157f3b; } .bad { color: #b42318; }
+    </style>
+  </head>
+  <body>
+    <h1>Web asset check</h1>
+    <p>Loads <code>data/meta.json</code> and <code>data/cells.parquet</code> and checks them against
+      <a href="https://github.com/laurenzthiele/AI-Data/blob/main/docs/web-data-format.md">the format spec</a>.</p>
+    <div id="out">Loading…</div>
+    <script type="module" src="/src/check.ts"></script>
+  </body>
+</html>

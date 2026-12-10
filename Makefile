@@ -58,7 +58,7 @@ figures:  ## QA quick-look maps for every indicator
 pipeline: download layers figures score validate export docs  ## Full data pipeline
 
 web:  ## Build the static web app into web/dist
-	cd web && npm run build
+	cd web && ([ -d node_modules ] || npm ci) && npm run build
 
 web-dev:  ## Run the web app locally
 	cd web && npm run dev

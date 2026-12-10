@@ -1,0 +1,65 @@
+/** Shapes of the exported web assets (see docs/web-data-format.md). */
+
+export type Direction = 'higher_is_better' | 'lower_is_better';
+
+export interface LayerMeta {
+  id: string;
+  name: string;
+  theme: string;
+  units: string;
+  direction: Direction;
+  description: string;
+  sources: string[];
+}
+
+export interface ThemeMeta {
+  id: string;
+  label: string;
+  indicators: string[];
+}
+
+export interface PresetMeta {
+  id: string;
+  label: string;
+  weights: Record<string, number>;
+}
+
+export interface ConstraintMeta {
+  id: string;
+  label: string;
+  indicator: string;
+  op: '>' | '<' | '>=' | '<=';
+  value: number;
+  default: boolean;
+}
+
+export interface Meta {
+  version: string;
+  resolution: number;
+  n_cells: number;
+  layers: LayerMeta[];
+  themes: ThemeMeta[];
+  presets: PresetMeta[];
+  constraints: ConstraintMeta[];
+  countries: string[];
+  country_iso3: string[];
+  regions: string[];
+  places: string[];
+  ranking: { min_cells_region: number; top_n: number };
+  attribution: string[];
+}
+
+/** Column-oriented cell table held in typed arrays. */
+export interface Cells {
+  n: number;
+  h3: string[];
+  country: Uint16Array;
+  region: Uint16Array;
+  place: Uint16Array;
+  /** Normalised indicator scores, 0–255 (255 = most favourable). */
+  norm: Record<string, Uint8Array>;
+  /** Raw indicator values in their native units. */
+  raw: Record<string, Float32Array>;
+  /** Share of Monte Carlo weightings placing the cell in the global top 5 %, 0–255. */
+  stab: Uint8Array;
+}
