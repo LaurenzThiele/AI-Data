@@ -1,0 +1,149 @@
+"""Export compact web assets: one Parquet table of cells plus a JSON metadata file.
+
+Format (documented in ``docs/web-data-format.md``):
+
+* ``cells.parquet`` (snappy): one row per land cell
+    - ``h3`` (string), ``c`` country index, ``r`` region index, ``p`` place index (uint16)
+    - ``n_<id>``: normalised indicator score × 255 (uint8; 255 = most favourable)
+    - ``v_<id>``: raw indicator value (float32) for detail panels and constraint toggles
+    - ``stab``: Monte Carlo top-5 % share × 255 (uint8)
+* ``meta.json``: layers, themes, presets, constraints, lookup tables, attribution.
+
+Scoring is recomputed in the browser from ``n_*`` (theme means → weighted sum), so weight
+sliders are instant and identical to the Python model up to 8-bit quantisation.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from pathlib import Path
+
+import h3
+import numpy as np
+import pandas as pd
+
+from dcsite import __version__
+from dcsite.config import load_registry, load_scoring
+from dcsite.paths import WEB_DATA_DIR, scores_path
+
+log = logging.getLogger(__name__)
+
+ATTRIBUTION = [
+    "Natural Earth (public domain)",
+    "ERA-Interim © ECMWF",
+    "ETOPO5 (NOAA NGDC)",
+    "GPCP v2.2 (NASA GSFC)",
+    "USGS earthquake catalogue",
+    "Ember via Our World in Data (CC BY 4.0)",
+    "World Bank WGI via V-Dem (CC BY / CC BY-SA)",
+    "Cloudflare edge locations (tobilg, MIT)",
+    "Data centers (c) Ringmast4r - Global-Data-Center-Map",
+    "Linke turbidity (Remund et al.) via pvlib",
+]
+
+
+def _codes(series: pd.Series) -> tuple[np.ndarray, list[str]]:
+    cats = pd.Categorical(series.astype(str))
+    return cats.codes.astype("uint16"), [str(c) for c in cats.categories]
+
+
+def build_web_tables(scored: pd.DataFrame) -> tuple[pd.DataFrame, dict[str, object]]:
+    """Build the compact cell table and metadata dictionary from the scored table."""
+    reg = load_registry()
+    cfg = load_scoring()
+    layers = [layer for layer in reg.layers if layer.id in scored]
+    out = pd.DataFrame({"h3": scored["h3"].astype(str)})
+    out["c"], countries = _codes(scored["country"])
+    out["r"], regions = _codes(scored["region"])
+    out["p"], places = _codes(scored["place"])
+    for layer in layers:
+        n = scored[f"n_{layer.id}"].to_numpy(dtype="float64")
+        out[f"n_{layer.id}"] = np.clip(np.rint(np.nan_to_num(n, nan=0.5) * 255), 0, 255).astype(
+            "uint8"
+        )
+        out[f"v_{layer.id}"] = scored[layer.id].astype("float32")
+    out["v_ice_fraction"] = scored["ice_fraction"].astype("float32")
+    stab = (
+        scored["stab_top5"].to_numpy(dtype="float64")
+        if "stab_top5" in scored
+        else np.zeros(len(scored))
+    )
+    out["stab"] = np.clip(np.rint(stab * 255), 0, 255).astype("uint8")
+    iso_by_country = scored.drop_duplicates("country").set_index("country")["iso3"]
+
+    meta: dict[str, object] = {
+        "version": __version__,
+        "resolution": int(h3.get_resolution(str(scored["h3"].iloc[0]))),
+        "n_cells": len(out),
+        "layers": [
+            {
+                "id": layer.id,
+                "name": layer.name,
+                "theme": layer.theme,
+                "units": layer.units,
+                "direction": layer.direction,
+                "description": " ".join(layer.description.split()),
+                "sources": [reg.sources[s].name for s in layer.sources],
+            }
+            for layer in layers
+        ],
+        "themes": [
+            {"id": tid, "label": t.label, "indicators": t.indicators}
+            for tid, t in cfg.themes.items()
+        ],
+        "presets": [
+            {"id": pid, "label": p.label, "weights": p.weights} for pid, p in cfg.presets.items()
+        ],
+        "constraints": [
+            {
+                "id": c.id,
+                "label": c.label,
+                "indicator": c.indicator,
+                "op": c.op,
+                "value": c.value,
+                "default": c.default,
+            }
+            for c in cfg.constraints
+        ],
+        "countries": countries,
+        "country_iso3": [str(iso_by_country.get(c, "")) for c in countries],
+        "regions": regions,
+        "places": places,
+        "ranking": {"min_cells_region": cfg.ranking.min_cells_region, "top_n": 20},
+        "attribution": ATTRIBUTION,
+    }
+    return out, meta
+
+
+def write_basemap(out_dir: Path, tolerance_deg: float = 0.04) -> Path:
+    """Simplified Natural Earth countries as GeoJSON: a self-contained, key-free basemap."""
+    import geopandas as gpd
+
+    from dcsite.download import source_path
+
+    gdf = gpd.read_file(source_path("ne_countries"), columns=["NAME"])
+    gdf["geometry"] = gdf.geometry.make_valid().simplify(tolerance_deg, preserve_topology=True)
+    gdf = gdf[~gdf.geometry.is_empty]
+    path = out_dir / "basemap.geojson"
+    gdf.to_file(path, driver="GeoJSON", COORDINATE_PRECISION=3)
+    return path
+
+
+def export_web(res: int = 4, out_dir: Path = WEB_DATA_DIR) -> dict[str, int]:
+    """Write ``cells.parquet`` and ``meta.json``; returns file sizes in bytes."""
+    scored = pd.read_parquet(scores_path(res))
+    table, meta = build_web_tables(scored)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    table.to_parquet(
+        out_dir / "cells.parquet", index=False, compression="snappy", row_group_size=len(table)
+    )
+    write_basemap(out_dir)
+    (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
+    keep = {".parquet", ".json", ".geojson"}
+    sizes = {p.name: p.stat().st_size for p in out_dir.iterdir() if p.suffix in keep}
+    total = sum(sizes.values())
+    log.info("web assets: %s, total %.2f MB", sizes, total / 1e6)
+    if total > 15e6:
+        raise RuntimeError(f"web payload {total / 1e6:.1f} MB exceeds the 15 MB budget")
+    return sizes

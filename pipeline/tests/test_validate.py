@@ -35,7 +35,7 @@ def test_rank_stability_dominant_cell_always_top():
     stab = analysis.rank_stability(m, excluded, w, top_fraction=0.05)
     assert stab[0] == 1.0
     assert stab[1] == 0.0
-    assert 0 <= stab.min() and stab.max() <= 1
+    assert stab.min() >= 0 and stab.max() <= 1
 
 
 def test_country_rank_stability_orders_groups():
