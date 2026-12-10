@@ -22,3 +22,7 @@
 | 2026-12-10 | Admin-1 regions from Natural Earth instead of geoBoundaries. | geoBoundaries (blocked) | Public domain, global coverage. |
 | 2026-12-10 | Grid: res-4 cells intersecting NE 10m land with ≥0.5 % land cover, south of 60°S dropped (81,723 cells). | Centroid-in-land rule | Keeps coastal cells (needed for coast/cable attributes) while dropping numerical slivers. |
 | 2026-12-10 | Land polygons are cut into 5° tiles before spatial predicates. | Direct sjoin on continent polygons | Cuts the grid build from more than 10 min to about 30 s; the result is the same. |
+| 2026-12-10 | Web export stores normalised scores as uint8 and raw values as float32 in a single-row-group Parquet file; the browser recomputes the scores. | Pre-computed score per preset | Free re-weighting while keeping the payload at 8.9 MB. Quantisation error is ≤ 0.002. |
+| 2026-12-10 | Basemap: bundled, simplified Natural Earth countries GeoJSON rendered by MapLibre. | Vector tile basemap (MapTiler/Carto) | Needs no API key or third-party tile host and works offline from `dist/`. |
+| 2026-12-10 | maplibre-gl pinned to v5. | v6 | deck.gl 9.4 interleaved rendering reads `map.transform`, which v6 removed; v6 also needs a separately hosted worker. |
+| 2026-12-10 | The Pages workflow rebuilds the full pipeline in CI (raw downloads cached by checksum file) instead of committing derived data. | Commit `web/public/data` | Keeps derived data out of git and proves the data is reproducible; costs CI time (~10–20 min on a cold cache). |

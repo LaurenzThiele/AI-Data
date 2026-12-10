@@ -17,8 +17,8 @@
 | 2 All indicators | ✅ 14 indicators, 100 % coverage, QA figures |
 | 3 Scoring | ✅ 5 presets, constraints, rankings, tests |
 | 4 Validation + sensitivity | ✅ AUC 0.90, MC 2000, notebook, methodology |
-| 5 Web export | ⏳ |
-| 6 Web app | ⏳ |
+| 5 Web export | ✅ 8.9 MB, format doc, data-check page, tests |
+| 6 Web app | ✅ map, presets, sliders, constraints, rankings, detail, mobile; CI + Pages workflow |
 | 7 Polish | ⏳ |
 | 8 Final audit | ⏳ |
 
@@ -27,7 +27,7 @@
 - tests cover grid + aggregation; QA figure per layer in `docs/figures/`; summary stats table
 
 ## Next step
-Phase 5: web export (dcsite export) → web/public/data, size budget < 15 MB.
+Phase 7: README case study (Mermaid, screenshots, findings, badges), coverage report, tag v1.0.0.
 
 ## Open issues
 - Network allowlist is restrictive (only package registries, raw.githubusercontent.com).

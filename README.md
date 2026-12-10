@@ -1,27 +1,240 @@
 # Where on Earth should the next AI data centre go?
 
-**A global, transparent, multi-criteria site-suitability index on an H3 hexagon grid, with an
-interactive web app for exploring the trade-offs.**
+[![CI](https://github.com/LaurenzThiele/AI-Data/actions/workflows/ci.yml/badge.svg)](https://github.com/LaurenzThiele/AI-Data/actions/workflows/ci.yml)
+[![Pages](https://github.com/LaurenzThiele/AI-Data/actions/workflows/pages.yml/badge.svg)](https://github.com/LaurenzThiele/AI-Data/actions/workflows/pages.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776ab)
+![TypeScript](https://img.shields.io/badge/web-TypeScript%20%2B%20deck.gl-3178c6)
+![Coverage](https://img.shields.io/badge/coverage-48%25%20overall%20%C2%B7%2088%E2%80%93100%25%20model-informational)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-> Status: work in progress (built phase by phase; see `PROGRESS.md`).
+**A global, transparent, multi-criteria site-suitability index for AI data centres. It scores
+81,723 land hexagons (H3 resolution 4, ≈ 1,770 km² each) on 14 open indicators. An interactive
+map shows how the answer changes with your priorities.**
 
-## Planned features
+**▶ Live app:** <https://laurenzthiele.github.io/AI-Data/> (published by the Pages workflow once merged to `main`) ·
+**Method:** [`docs/methodology.md`](docs/methodology.md) ·
+**Validation notebook:** [`notebooks/validation.ipynb`](notebooks/validation.ipynb)
 
-- Reproducible Python pipeline (`make all`) turning open global datasets into ~82k land H3 cells
-- Layer registry in YAML: every dataset's source, licence, resolution and direction
-- Scoring model: hard constraints plus weighted themes, with presets (green energy, low latency,
-  low risk, cool climate)
-- Validation against ~6,000 existing data centres and Monte Carlo weight sensitivity
-- Static web app (Vite + MapLibre + deck.gl) where weights recompute the map instantly
+![The app: balanced weights, top hotspots in Denmark, southern Sweden and Ireland](docs/img/app-overview.jpg)
 
-## Quick start
+<p align="center"><img src="docs/img/presets.gif" width="720" alt="Cycling through the five presets: balanced, green energy, low latency, low risk, cool climate"></p>
 
-```bash
-uv sync            # Python 3.12 environment
-make lint test     # quality gates
-make all           # download → grid → layers → score → validate → export → web build
+---
+
+## The question
+
+AI training clusters consume hundreds of megawatts. They need cheap, clean, reliable power,
+cooling, water, fibre, staff, and a place that won't shake, flood or expropriate them. These
+criteria pull against each other. The sunniest land is hot and dry; the coolest is remote; the
+best-connected metros have dirty, congested grids. "Where should it go?" has no single answer.
+The defensible answer is a **transparent model**, plus a way to see **which conclusions survive
+your choice of weights**.
+
+## Key findings
+
+| Preset | Top 5 countries (mean of each country's best 10 % of cells) |
+|---|---|
+| **Balanced** | Denmark · Ireland · United Kingdom · Sweden · Finland |
+| **Green & cheap energy** | Costa Rica · Denmark · Bhutan · Norway · Sweden |
+| **Low latency / connectivity** | Denmark · Ireland · United Kingdom · South Korea · Uruguay |
+| **Low risk** | Norway · Denmark · Uruguay · Ireland · Greenland |
+| **Cool climate** | Denmark · Norway · Bhutan · Ireland · Finland |
+
+1. **Northern Europe wins on robustness, not on any single factor.** Under 2,000 random
+   weightings (Dirichlet α = 1), Denmark is in the global top 10 countries **92 %** of the time,
+   Ireland 81 % and the UK 71 %. Sweden, Norway and Finland are around 53 %. Denmark is not in the top 10
+   countries on *any* single theme (its best is grid access, 12th). It wins because it has no
+   weak one: low-carbon grid, cool, flat and
+   quake-free, and next to dense European fibre and population.
+2. **The model rediscovers today's industry geography.** We never used existing data centres
+   to fit it, yet the balanced score separates the 1,157 cells with known facilities from all
+   other land with **ROC AUC 0.90** (low-latency preset: 0.93). The top decile of cells holds
+   **6.6×** its share of data centres.
+3. **But a population-only baseline gets AUC 0.88.** Most of that discrimination is
+   "data centres sit near people and fibre". Climate (AUC 0.54), renewables (0.50) and hazard
+   (0.36) do *not* explain where data centres are today. That is the case for siting the
+   *next* wave differently: the industry has followed latency, not power or cooling.
+4. **Green presets reshuffle the map.** Costa Rica, Bhutan, Norway, New Zealand and
+   Switzerland rise. These are hydro- and geothermal-rich grids in cool or moderate climates,
+   mostly absent from today's data-centre map.
+5. **A surprise worth explaining: North Korea ranks #8 under balanced weights.** The model sees
+   a temperate, well-watered, low-hazard peninsula next to Seoul's interconnection hubs
+   and population. Its World Bank "political stability / absence of violence" estimate is +0.32,
+   above the 78th percentile, because it measures violence, not openness or sanctions risk. This
+   shows the main limitation of any physical-suitability index. **It cannot see feasibility.**
+   Sanctions, rule of law and market access belong in a constraint layer you add for your use
+   case. A cross-border proximity proxy happily borrows a neighbour's fibre.
+6. **Only 8 cells are top-5 % under every weighting, all in Denmark.** 2,431 cells are top-5 %
+   in most scenarios, and 36,538 are top-5 % in at least one. Beyond a small robust core, *where to
+   build* is a statement of priorities. The app is designed to make that trade-off visible.
+
+<table>
+<tr>
+<td><img src="docs/figures/analysis/validation_roc.png" alt="ROC curves of each preset against existing data-centre locations"></td>
+<td><img src="docs/figures/analysis/country_rank_stability.png" alt="Share of random weightings putting each country in the global top 10"></td>
+</tr>
+</table>
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Sources["Open sources (checksummed, cached)"]
+        NE[Natural Earth<br/>land · admin · places · rivers]
+        CL[ERA-Interim · ETOPO5 · GPCP<br/>temperature · relief · rain · wind]
+        PV[pvlib Linke turbidity<br/>clear-sky solar]
+        HZ[USGS quakes]
+        EN[Ember via OWID<br/>grid carbon]
+        GV[WGI via V-Dem<br/>stability]
+        CF[Cloudflare PoPs]
+        DC[(ATLAS data-centre map<br/>validation only)]
+    end
+    subgraph Pipeline["Python pipeline (dcsite)"]
+        G[H3 res-4 land grid<br/>81,723 cells]
+        R[Rasters on 5′ grid<br/>downscaling · physics]
+        A[exactextract zonal stats<br/>+ point/line distances]
+        S[Normalise → themes →<br/>constraints → weighted score]
+        V[ROC AUC · Monte Carlo<br/>rank stability · correlation]
+        X[Web export<br/>Parquet + JSON, 8.9 MB]
+    end
+    subgraph Web["Static web app (GitHub Pages)"]
+        M[MapLibre + deck.gl<br/>H3HexagonLayer]
+        W[Live re-weighting<br/>~16 ms / 81k cells]
+    end
+    NE & CL & PV & HZ & EN & GV & CF --> R & A
+    G --> A
+    R --> A --> S --> V
+    DC --> V
+    S --> X --> M --> W
 ```
 
-## Licence
+- **Grid.** H3 resolution-4 cells that intersect Natural Earth land with ≥ 0.5 % land cover,
+  north of 60° S. The polygons are antimeridian-safe and pole-closed. Areas are computed in
+  Mollweide.
+- **Indicators (14, 9 themes).** Mean temperature and cooling degree days are lapse-rate
+  downscaled to 5′. The other indicators are solar GHI, wind at 850 hPa, grid carbon intensity,
+  distance to settlement, aridity, seismic shaking frequency (Joyner–Boore attenuation over USGS
+  events), flood susceptibility, distance to interconnection PoPs and to coast, distance to big
+  cities, population potential, and political stability. Every source, licence and direction
+  lives in [`config/layers.yaml`](config/layers.yaml). The source table in
+  [`docs/data-sources.md`](docs/data-sources.md) is generated from it. Coverage is 100 % after
+  documented neighbour/continent imputation (≤ 2.8 % of cells for any indicator).
+- **Scoring.** The score is an additive weighted sum, kept transparent on purpose:
+  - each indicator becomes a mid-rank percentile (0 = worst, 1 = best);
+  - each theme is the mean of its indicators, so correlated pairs inside a theme count once;
+  - the cell score is the weighted mean of the themes;
+  - five hard constraints exclude 11.3 % of land: ice sheet, extreme seismicity, extreme flood
+    susceptibility, hyper-aridity, > 250 km from any settlement.
 
-Code: MIT (see `LICENSE`). Data: see `docs/data-sources.md` and `NOTICE.md` for attribution.
+  All of this is configured in [`config/scoring.yaml`](config/scoring.yaml). Regions and
+  countries are ranked by the mean of their best 10 % of cells, so a large country isn't
+  penalised for its empty interior.
+- **Validation and sensitivity.** ROC AUC, Mann-Whitney and top-decile enrichment against 5,965
+  geocoded facilities (after coordinate QA). Rank stability comes from 2,000 Dirichlet weight
+  draws, and a Spearman correlation screen checks for double counting. Details are in
+  [`docs/methodology.md`](docs/methodology.md).
+
+### The web app
+
+- **Presets and nine weight sliders.** The full score is recomputed in the browser for all
+  81,723 cells in ~16 ms, from 8-bit normalised scores
+  ([format spec](docs/web-data-format.md)).
+- **Constraint toggles, top-20 hotspots and a country table.** Hotspots are grouped by nearest
+  city, so one metro doesn't fill the list.
+- **Click any hexagon** for a detail panel with a factor chart, raw values with units and
+  percentiles, its rank, and its rank stability under random weights.
+- **Methodology and attribution dialog, keyboard-accessible controls, mobile layout.** The
+  basemap is bundled GeoJSON, so there is no API key and no third-party tile server.
+
+<table>
+<tr>
+<td width="70%"><img src="docs/img/app-detail.jpg" alt="Detail panel for the top-ranked hexagon near Odense, Denmark"></td>
+<td width="30%"><img src="docs/img/app-mobile.jpg" alt="Mobile layout"></td>
+</tr>
+</table>
+
+## Reproduce it
+
+Requirements: [uv](https://docs.astral.sh/uv/), Node ≥ 20, `make`, and about 200 MB of disk for
+raw downloads.
+
+```bash
+git clone https://github.com/LaurenzThiele/AI-Data && cd AI-Data
+uv sync                # Python 3.12 env from uv.lock
+make lint test         # ruff, mypy, pytest (54 tests)
+make all               # download → layers → figures → score → validate → export → web build
+make web-dev           # http://localhost:5173
+```
+
+Individual steps: `make download grid rasters layers figures score validate export docs`.
+Every download is cached in `data/raw/` and verified against `config/checksums.yaml`. A changed
+upstream file fails loudly instead of silently changing results. `web/dist/` is a fully static
+site; serve it with any file server (`npx vite preview` in `web/`). `dist/data-check.html`
+loads the assets and checks them against the spec.
+
+**Deploy.** `.github/workflows/pages.yml` runs on every push to `main`. It rebuilds the pipeline
+from the public sources (raw downloads cached), builds the app with `VITE_BASE=/<repo>/` and
+publishes it to GitHub Pages. Enable *Settings → Pages → Source: GitHub Actions* once.
+
+```
+config/            layer registry, scoring model, checksums
+pipeline/src/dcsite/
+  grid/            H3 land grid, antimeridian-safe polygons, majority joins
+  layers/          physics (lapse rate, CDD, Thornthwaite, JB81), rasters, source readers
+  aggregate/       exactextract zonal stats, distances, gap filling, QA
+  score/           normalisation, themes, constraints, rankings
+  validate/        ROC, Monte Carlo weights, correlations
+  export/          compact web assets
+notebooks/         validation notebook (generated and executed by `make validate`)
+docs/              methodology, decisions log, data sources, rankings, figures
+web/               Vite + TypeScript app (MapLibre, deck.gl, hyparquet, Observable Plot)
+```
+
+## Limitations
+
+These are stated plainly; more detail is in the
+[methodology](docs/methodology.md#6-limitations-documented-not-hidden).
+
+- **Proxies stand in for reference data.** The build environment could reach only package
+  registries and GitHub-hosted files, so several reference datasets were replaced. Each
+  substitution is logged in [`docs/DECISIONS.md`](docs/DECISIONS.md). Replacements include:
+  - a precipitation-based cloud heuristic instead of Global Solar Atlas;
+  - 850 hPa reanalysis wind instead of Global Wind Atlas;
+  - catalogue-based shaking frequency instead of a PSHA hazard map;
+  - a geomorphological flood index instead of JRC flood maps;
+  - CDN PoPs instead of PeeringDB;
+  - settlement distance instead of transmission lines.
+- **Some factors are missing entirely:** humidity / wet-bulb temperature, tropical cyclones,
+  protected areas, electricity prices, grid headroom, land prices, permitting and sanctions.
+- **Country-level indicators** (carbon, stability) create steps at borders.
+- **Resolution.** H3 res 4 (~45 km across) is for *regional* screening, not parcel selection.
+- **Weights are value judgements.** The app and the rank-stability analysis exist to make them
+  explicit.
+
+## Optional upgrades (need accounts, API keys or unblocked hosts)
+
+| Upgrade | Replaces | Why it wasn't used |
+|---|---|---|
+| [Global Solar Atlas](https://globalsolaratlas.info) PVOUT / GHI | cloud-heuristic solar | host blocked from build env |
+| [Global Wind Atlas](https://globalwindatlas.info) 100 m wind | 850 hPa wind | host blocked |
+| [ERA5](https://cds.climate.copernicus.eu) 1991–2020 normals incl. wet-bulb (CDS account) | 2005 ERA-Interim T2M | needs CDS account |
+| [GEM Global Seismic Hazard Map](https://www.globalquakemodel.org/gem) | smoothed catalogue shaking | blocked; non-commercial licence |
+| [JRC global flood hazard maps](https://data.jrc.ec.europa.eu/) | flood heuristic | host blocked |
+| [WRI Aqueduct 4.0](https://www.wri.org/aqueduct) baseline water stress | aridity index | host blocked |
+| [IBTrACS](https://www.ncei.noaa.gov/products/international-best-track-archive) | (missing) cyclone hazard | host blocked |
+| [gridfinder](https://gridfinder.org) / OSM power lines | settlement distance | Zenodo / Overpass blocked |
+| [PeeringDB](https://www.peeringdb.com) IXPs, [TeleGeography](https://www.submarinecablemap.com) cables | CDN PoPs, coast distance | blocked; TeleGeography licence |
+| [GHSL](https://ghsl.jrc.ec.europa.eu) population grid | Natural Earth places | host blocked |
+| [WDPA](https://www.protectedplanet.net) protected areas | (missing) exclusion | licence-gated |
+| [Google Earth Engine](https://earthengine.google.com) | many of the above in one place | needs account |
+
+Each upgrade is a new `sources:` entry and a reader in `layers/sources.py`; the scoring, the
+validation and the app pick it up unchanged.
+
+## Data and licences
+
+Code: MIT ([`LICENSE`](LICENSE)). Data comes from openly licensed sources: Natural Earth (public
+domain), ERA-Interim (© ECMWF), ETOPO5 (NOAA), GPCP (NASA), USGS, Ember via Our World in Data
+(CC BY 4.0), WGI via V-Dem, Cloudflare edge locations (MIT), and Linke turbidity via pvlib.
+Validation uses *Data centers (c) Ringmast4r - Global-Data-Center-Map*. Full attribution is in
+[`NOTICE.md`](NOTICE.md) and [`docs/data-sources.md`](docs/data-sources.md).
