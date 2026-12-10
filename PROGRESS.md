@@ -4,7 +4,8 @@
 - **Usage guard (user request, 2026-12-10):** before every major step, read the session's
   `rate_limit_event` (`list_events`, kinds=["rate_limit_event"], limit=100) →
   `unifiedWindows.five_hour.utilization`. If ≥ 0.80: commit + push, update this file with the
-  exact next step, schedule a resume message just after `resetsAt`, and stop the turn.
+  exact next step, schedule a resume message (send_later) ~2 min after `resetsAt`, and stop
+  the turn. The resume message continues automatically from this file (user-confirmed).
 - Work autonomously phase by phase (0 → 8); record decisions in `docs/DECISIONS.md`.
 - Push only to branch `ccr-ef0c8f70-0nybg1`.
 

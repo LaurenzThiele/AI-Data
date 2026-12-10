@@ -241,15 +241,33 @@ def produce_seismic(cache: FieldCache, pga_g: float = 0.05) -> tuple[Array, Targ
     lat2, lon2 = MEDIUM.mesh()
     pts = np.deg2rad(np.column_stack([lat2.ravel(), lon2.ravel()]))
     counts = np.zeros(pts.shape[0])
-    q["mbin"] = (q["magnitude"] * 10).round() / 10
-    for mag, grp in q.groupby("mbin"):
-        radius = float(physics.jb81_radius_km(float(mag), pga_g)[0])  # type: ignore[arg-type]
-        if radius <= 0:
-            continue
-        tree = BallTree(np.deg2rad(grp[["lat", "lon"]].to_numpy()), metric="haversine")
-        counts += tree.query_radius(pts, r=radius / physics.EARTH_RADIUS_KM, count_only=True)
-    rate = counts / years * 100.0
-    return rate.reshape(lat2.shape), MEDIUM
+    radii = physics.jb81_radius_km(q["magnitude"].to_numpy(), pga_g)
+    keep = radii > 0
+    tree = BallTree(pts, metric="haversine")
+    hits = tree.query_radius(
+        np.deg2rad(q.loc[keep, ["lat", "lon"]].to_numpy()), r=radii[keep] / physics.EARTH_RADIUS_KM
+    )
+    for h in hits:
+        counts[h] += 1.0
+    rate = (counts / years * 100.0).reshape(lat2.shape)
+    return smooth_km(rate, MEDIUM, sigma_km=50.0), MEDIUM
+
+
+def smooth_km(data: Array, grid: TargetGrid, sigma_km: float) -> Array:
+    """Gaussian smoothing with a constant ground distance (lon σ widens with 1/cos(lat)).
+
+    Used for Frankel (1995)-style smoothed seismicity: a 52-year catalogue is spatially
+    sparse, so the exceedance-rate field is smoothed with σ ≈ 50 km.
+    """
+    from scipy.ndimage import gaussian_filter1d
+
+    km_per_deg = 111.195
+    sig_lat = sigma_km / (km_per_deg * grid.step)
+    out = gaussian_filter1d(data, sig_lat, axis=0, mode="nearest")
+    for i, lat in enumerate(grid.lat):
+        sig_lon = sig_lat / max(np.cos(np.deg2rad(lat)), 0.05)
+        out[i] = gaussian_filter1d(out[i], min(sig_lon, data.shape[1] / 4), mode="wrap")
+    return out
 
 
 def _line_vertices(source_id: str, max_scalerank: int | None, spacing_deg: float) -> Array:

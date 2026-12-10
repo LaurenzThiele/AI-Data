@@ -14,6 +14,26 @@ from dcsite.paths import grid_path
 log = logging.getLogger(__name__)
 
 
+# Natural Earth uses its own sovereign codes for a few states; map them to ISO-3.
+NE_SOVEREIGN_TO_ISO3 = {
+    "DN1": "DNK",
+    "FR1": "FRA",
+    "GB1": "GBR",
+    "NL1": "NLD",
+    "US1": "USA",
+    "FI1": "FIN",
+    "NZ1": "NZL",
+    "AU1": "AUS",
+    "CH1": "CHN",
+    "IS1": "ISR",
+    "KA1": "KAZ",
+    "CU1": "CUB",
+    "SOL": "SOM",
+    "CYN": "CYP",
+    "KOS": "SRB",
+}
+
+
 def _read(source_id: str, columns: list[str] | None = None) -> gpd.GeoDataFrame:
     gdf = gpd.read_file(source_path(source_id), columns=columns)
     gdf["geometry"] = gdf.geometry.make_valid()
@@ -44,7 +64,7 @@ def build_grid(
     )
     attrs = assign_majority(grid, countries, ["iso3", "SOV_A3", "NAME", "CONTINENT"])
     grid["iso3"] = attrs["iso3"].astype(str).to_numpy()
-    grid["sov_a3"] = attrs["SOV_A3"].astype(str).to_numpy()
+    grid["sov_a3"] = attrs["SOV_A3"].astype(str).replace(NE_SOVEREIGN_TO_ISO3).to_numpy()
     grid["country"] = attrs["NAME"].astype(str).to_numpy()
     grid["continent"] = attrs["CONTINENT"].astype(str).to_numpy()
 

@@ -93,7 +93,7 @@ def read_quakes() -> pd.DataFrame:
     """USGS significant earthquakes (M≥5.5, 1965–2016) with ``lat, lon, magnitude, year``."""
     df = pd.read_csv(source_path("usgs_quakes"))
     df = df.rename(columns={"Latitude": "lat", "Longitude": "lon", "Magnitude": "magnitude"})
-    df["year"] = pd.to_datetime(df["Date"], format="mixed", errors="coerce").dt.year
+    df["year"] = pd.to_datetime(df["Date"], format="mixed", errors="coerce", utc=True).dt.year
     return df[["lat", "lon", "magnitude", "year"]].dropna().reset_index(drop=True)
 
 
@@ -152,12 +152,41 @@ def read_carbon_intensity() -> pd.DataFrame:
 
 
 def read_political_stability() -> pd.DataFrame:
-    """Latest WGI political-stability estimate (``e_wbgi_pve``) by ISO-3 code, via V-Dem."""
+    """Latest WGI political-stability estimate (``e_wbgi_pve``) by ISO-3 code, via V-Dem.
+
+    Countries that V-Dem covers but whose WGI estimate is missing (e.g. Somalia) are imputed
+    with a linear regression of WGI on V-Dem's rule-of-law (``v2x_rule``) and physical-
+    violence (``v2x_clphy``) indices, fitted on countries that have all three. Imputed rows
+    are flagged in the ``imputed`` column.
+    """
     import pyreadr
 
     frame = next(iter(pyreadr.read_r(source_path("vdem")).values()))
-    df = frame[["country_text_id", "year", "e_wbgi_pve"]].dropna()
-    latest = df.sort_values("year").groupby("country_text_id").tail(1)
-    out = latest.set_index("country_text_id")[["e_wbgi_pve", "year"]]
+    cols = ["country_text_id", "year", "e_wbgi_pve", "v2x_rule", "v2x_clphy"]
+    df = frame[cols]
+    wgi = df.dropna(subset=["e_wbgi_pve"]).sort_values("year").groupby("country_text_id").tail(1)
+    vdem = (
+        df[df["year"] >= 2015]
+        .dropna(subset=["v2x_rule", "v2x_clphy"])
+        .sort_values("year")
+        .groupby("country_text_id")
+        .tail(1)
+        .set_index("country_text_id")
+    )
+    out = wgi.set_index("country_text_id")[["e_wbgi_pve", "year"]].rename(
+        columns={"e_wbgi_pve": "value"}
+    )
+    out["imputed"] = False
+    train = out.join(vdem[["v2x_rule", "v2x_clphy"]], how="inner")
+    design = np.column_stack([np.ones(len(train)), train["v2x_rule"], train["v2x_clphy"]])
+    coef, *_ = np.linalg.lstsq(design, train["value"].to_numpy(), rcond=None)
+    missing = vdem.index.difference(out.index)
+    if len(missing):
+        m = vdem.loc[missing]
+        pred = coef[0] + coef[1] * m["v2x_rule"] + coef[2] * m["v2x_clphy"]
+        extra = pd.DataFrame(
+            {"value": np.clip(pred, -2.5, 2.5), "year": m["year"], "imputed": True}, index=missing
+        )
+        out = pd.concat([out, extra])
     out.index.name = "iso_code"
-    return out.rename(columns={"e_wbgi_pve": "value"})
+    return out

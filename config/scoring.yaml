@@ -29,13 +29,13 @@ constraints:
     label: Very high seismic shaking frequency
     indicator: seismic
     op: ">"
-    value: 50.0          # >50 events/100 yr exceeding 0.05 g (≈ top 2–3 % of land)
+    value: 10.0          # >10 events/100 yr exceeding 0.05 g (≈ top 1.5 % of land)
     default: true
   - id: flood_extreme
     label: Very high flood susceptibility
     indicator: flood
     op: ">"
-    value: 0.75
+    value: 0.45          # ≈ top 1.5 % of land
     default: true
   - id: hyper_arid
     label: Extreme water scarcity (aridity index < 0.03)
