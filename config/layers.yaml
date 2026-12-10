@@ -1,0 +1,320 @@
+# Layer registry: the single source of truth for every input dataset and indicator.
+#
+# * `sources` declares *where data comes from* (URL, licence, checksum, resolution).
+# * `layers` declares *indicators*: how a source is turned into one value per H3 cell.
+#
+# Adding an indicator from an existing raster, point, line or country table only needs a
+# new entry under `layers` (methods: raster_zonal, point_distance, line_distance,
+# country_join). Derived physical fields (e.g. lapse-rate downscaled temperature) are built by
+# named raster "producers" in `dcsite.layers.rasters` and referenced via `raster: <name>`.
+#
+# `direction`: higher_is_better | lower_is_better (used by normalisation).
+# `substitute_for`: the dataset named in the original design that this source replaces
+# because it was gated or unreachable from the build environment (see docs/DECISIONS.md).
+
+sources:
+  ne_land:
+    name: Natural Earth 1:10m land polygons
+    provider: Natural Earth
+    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_land.geojson
+    licence: Public domain
+    resolution: "1:10,000,000 vector"
+    year: "v5.1"
+    homepage: https://www.naturalearthdata.com/
+  ne_countries:
+    name: Natural Earth 1:10m admin-0 countries
+    provider: Natural Earth
+    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_0_countries.geojson
+    licence: Public domain
+    resolution: "1:10,000,000 vector"
+    year: "v5.1"
+    homepage: https://www.naturalearthdata.com/
+  ne_admin1:
+    name: Natural Earth 1:10m admin-1 states and provinces
+    provider: Natural Earth
+    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson
+    licence: Public domain
+    resolution: "1:10,000,000 vector"
+    year: "v5.1"
+    homepage: https://www.naturalearthdata.com/
+    substitute_for: geoBoundaries ADM1 (host blocked)
+  ne_populated_places:
+    name: Natural Earth 1:10m populated places
+    provider: Natural Earth
+    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places.geojson
+    licence: Public domain
+    resolution: "~7,300 points"
+    year: "v5.1"
+    homepage: https://www.naturalearthdata.com/
+    substitute_for: GHSL population grid; MAP travel-time-to-cities (hosts blocked)
+  ne_rivers:
+    name: Natural Earth 1:10m rivers and lake centrelines
+    provider: Natural Earth
+    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_rivers_lake_centerlines.geojson
+    licence: Public domain
+    resolution: "1:10,000,000 vector"
+    year: "v5.1"
+    homepage: https://www.naturalearthdata.com/
+  ne_coastline:
+    name: Natural Earth 1:10m coastline
+    provider: Natural Earth
+    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_coastline.geojson
+    licence: Public domain
+    resolution: "1:10,000,000 vector"
+    year: "v5.1"
+    homepage: https://www.naturalearthdata.com/
+  ne_glaciated:
+    name: Natural Earth 1:10m glaciated areas
+    provider: Natural Earth
+    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_glaciated_areas.geojson
+    licence: Public domain
+    resolution: "1:10,000,000 vector"
+    year: "v5.1"
+    homepage: https://www.naturalearthdata.com/
+  era_interim_t2m:
+    name: ERA-Interim monthly mean 2 m air temperature (2005)
+    provider: ECMWF, redistributed in NCAR geocat-datafiles
+    url: https://raw.githubusercontent.com/NCAR/geocat-datafiles/main/netcdf_files/T2M_ERAINT_rectilinear_grid_2D.nc
+    licence: ECMWF ERA-Interim public dataset licence (attribution); repository Apache-2.0
+    resolution: "T255 Gaussian (~0.7°), monthly"
+    year: "2005"
+    homepage: https://github.com/NCAR/geocat-datafiles
+    substitute_for: ERA5-Land monthly (Copernicus CDS, login) / WorldClim 2.1 (host blocked)
+  era_interim_uvz:
+    name: ERA-Interim monthly mean wind (u, v) at 200/500/850 hPa, January and July
+    provider: ECMWF, redistributed in pydata/xarray-data
+    url: https://raw.githubusercontent.com/pydata/xarray-data/master/eraint_uvz.nc
+    licence: ECMWF ERA-Interim public dataset licence (attribution); repository Apache-2.0
+    resolution: "0.75°, Jan + Jul climatology"
+    year: "1979-2017 climatology"
+    homepage: https://github.com/pydata/xarray-data
+    substitute_for: Global Wind Atlas 100 m wind power density (host blocked)
+  etopo5:
+    name: ETOPO5 global relief (5 arc-minute)
+    provider: NOAA NGDC, redistributed in NCAR geocat-datafiles
+    url: https://raw.githubusercontent.com/NCAR/geocat-datafiles/main/binary_files/ETOPO5.DAT
+    licence: Public domain (US Government work)
+    resolution: "5 arc-minutes (~9 km)"
+    year: "1988"
+    homepage: https://github.com/NCAR/geocat-datafiles
+  gpcp:
+    name: GPCP v2.2 monthly precipitation
+    provider: NASA GSFC (Huffman et al. 2009), redistributed in NCAR geocat-datafiles
+    url: https://raw.githubusercontent.com/NCAR/geocat-datafiles/main/netcdf_files/V22_GPCP.1979-2010.nc
+    licence: Public domain (NASA), citation requested
+    resolution: "2.5°, monthly"
+    year: "1979-2010"
+    homepage: https://github.com/NCAR/geocat-datafiles
+    substitute_for: WRI Aqueduct 4.0 baseline water stress (host blocked)
+  pvlib_linke:
+    name: Linke turbidity climatology (Remund et al.), bundled with pvlib
+    provider: pvlib-python / SoDa (Remund et al. 2003)
+    url: package://pvlib/data/LinkeTurbidities.h5
+    licence: BSD-3-Clause (pvlib); data per SoDa/Meteotest terms as redistributed by pvlib
+    resolution: "1/12°, monthly"
+    year: "climatology"
+    homepage: https://pvlib-python.readthedocs.io/
+    substitute_for: Global Solar Atlas PVOUT (host blocked)
+  usgs_quakes:
+    name: USGS significant earthquakes M≥5.5, 1965–2016 (via plotly/datasets)
+    provider: USGS NEIC, redistributed in plotly/datasets
+    url: https://raw.githubusercontent.com/plotly/datasets/master/earthquakes-23k.csv
+    licence: Public domain (USGS); repository MIT
+    resolution: "23,412 epicentres"
+    year: "1965-2016"
+    homepage: https://github.com/plotly/datasets
+    substitute_for: GEM Global Seismic Hazard Map (host blocked, non-commercial licence)
+  owid_energy:
+    name: Our World in Data energy dataset (carbon intensity of electricity, from Ember)
+    provider: Our World in Data / Ember
+    url: https://raw.githubusercontent.com/owid/energy-data/master/owid-energy-data.csv
+    licence: CC BY 4.0
+    resolution: "country, annual"
+    year: "latest available per country"
+    homepage: https://github.com/owid/energy-data
+    substitute_for: Ember direct download (host blocked); same underlying data
+  vdem:
+    name: V-Dem dataset (incl. World Bank WGI political stability, e_wbgi_pve)
+    provider: V-Dem Institute (vdemdata R package)
+    url: https://raw.githubusercontent.com/vdeminstitute/vdemdata/master/data/vdem.RData
+    licence: CC BY-SA 4.0 (V-Dem); WGI CC BY 4.0
+    resolution: "country, annual"
+    year: "latest available per country"
+    homepage: https://github.com/vdeminstitute/vdemdata
+    substitute_for: World Bank WGI API (host blocked); same WGI estimate via V-Dem
+  cloudflare_pops:
+    name: Cloudflare edge locations (npm cloudflare-edge-locations 0.1.11)
+    provider: tobilg/cloudflare-edge-locations
+    url: https://registry.npmjs.org/cloudflare-edge-locations/-/cloudflare-edge-locations-0.1.11.tgz
+    member: package/dist/data/cloudflare-edge-locations.json
+    licence: MIT
+    resolution: "328 points"
+    year: "2023"
+    homepage: https://github.com/tobilg/cloudflare-edge-locations
+    substitute_for: PeeringDB interconnection facilities (host blocked)
+  dc_atlas:
+    name: ATLAS Global Data Center Map (facilities with GPS coordinates)
+    provider: Ringmast4r / Global-Data-Center-Map
+    url: https://raw.githubusercontent.com/ringmast4r/global-data-center-map/main/datacenters.geojson
+    licence: Free use with attribution ("Data centers (c) Ringmast4r - Global-Data-Center-Map")
+    resolution: "~6,100 points"
+    year: "2026"
+    homepage: https://github.com/Ringmast4r/Global-Data-Center-Map
+    substitute_for: OpenStreetMap data_center features / PeeringDB (hosts blocked)
+
+layers:
+  # ---------------------------------------------------------------- cooling
+  - id: t_mean
+    name: Mean annual air temperature
+    theme: cooling
+    units: "°C"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: t_mean
+    sources: [era_interim_t2m, etopo5]
+    description: >
+      ERA-Interim 2 m temperature (2005 monthly means) bilinearly interpolated to 5′ and
+      downscaled with a 6.5 K/km lapse rate against ETOPO5 relief.
+  - id: cdd
+    name: Cooling degree days (base 18 °C)
+    theme: cooling
+    units: "°C·day/yr"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: cdd
+    sources: [era_interim_t2m, etopo5]
+    description: Sum over months of max(0, T_month − 18 °C) × days in month, from downscaled T.
+  # ---------------------------------------------------------------- renewable energy
+  - id: solar
+    name: Solar resource (all-sky GHI estimate)
+    theme: energy
+    units: "kWh/m²/yr"
+    direction: higher_is_better
+    method: raster_zonal
+    raster: solar_ghi
+    sources: [pvlib_linke, etopo5, gpcp]
+    description: >
+      Annual clear-sky GHI (Ineichen–Perez model, Linke turbidity climatology, elevation)
+      attenuated by a precipitation-based cloudiness factor. A heuristic proxy for PVOUT.
+  - id: wind
+    name: Wind resource (850 hPa mean wind speed)
+    theme: energy
+    units: "m/s"
+    direction: higher_is_better
+    method: raster_zonal
+    raster: wind_850
+    sources: [era_interim_uvz]
+    description: >
+      Mean of January and July monthly-mean wind speed at 850 hPa (~1.5 km). A large-scale
+      proxy for hub-height wind resource; it misses local terrain effects.
+  # ---------------------------------------------------------------- grid carbon
+  - id: carbon
+    name: Electricity carbon intensity
+    theme: carbon
+    units: "gCO₂/kWh"
+    direction: lower_is_better
+    method: country_join
+    table: carbon_intensity
+    sources: [owid_energy]
+    description: Latest available national carbon intensity of electricity generation (Ember via OWID).
+  # ---------------------------------------------------------------- grid access
+  - id: dist_settlement
+    name: Distance to nearest settlement (grid-access proxy)
+    theme: grid
+    units: "km"
+    direction: lower_is_better
+    method: point_distance
+    points: populated_places
+    sources: [ne_populated_places]
+    description: >
+      Great-circle distance from the cell centre to the nearest Natural Earth populated place.
+      Proxy for transmission access, because open global grid data were unreachable.
+  # ---------------------------------------------------------------- water
+  - id: aridity
+    name: Aridity index (P / PET)
+    theme: water
+    units: "ratio"
+    direction: higher_is_better
+    method: raster_zonal
+    raster: aridity
+    sources: [gpcp, era_interim_t2m, etopo5]
+    description: >
+      UNEP aridity index: annual precipitation (GPCP 1979–2010) divided by Thornthwaite
+      potential evapotranspiration from downscaled monthly temperature.
+  # ---------------------------------------------------------------- hazards
+  - id: seismic
+    name: Seismic shaking frequency
+    theme: hazard
+    units: "events ≥0.05 g /100 yr"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: seismic
+    sources: [usgs_quakes]
+    description: >
+      Rate of historical earthquakes (M≥5.5, 1965–2016) whose Joyner–Boore (1981) predicted
+      PGA at the site exceeds 0.05 g, per 100 years.
+  - id: flood
+    name: Flood susceptibility index
+    theme: hazard
+    units: "index 0–1"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: flood
+    sources: [ne_rivers, ne_coastline, etopo5, gpcp]
+    description: >
+      Heuristic: proximity to major rivers combined with low height above the river and
+      wetness, plus low-lying coastal land (<10 m). Proxy for JRC flood hazard maps.
+  # ---------------------------------------------------------------- connectivity
+  - id: dist_ixp
+    name: Distance to nearest internet exchange PoP
+    theme: connectivity
+    units: "km"
+    direction: lower_is_better
+    method: point_distance
+    points: cloudflare_pops
+    sources: [cloudflare_pops]
+    description: Distance to the nearest of 328 Cloudflare edge locations (proxy for interconnection hubs).
+  - id: dist_coast
+    name: Distance to coast
+    theme: connectivity
+    units: "km"
+    direction: lower_is_better
+    method: line_distance
+    lines: coastline
+    sources: [ne_coastline]
+    description: >
+      Distance to the coastline: proxy for submarine-cable landing access and sea-water
+      cooling, because the TeleGeography landing-point data were unreachable.
+  # ---------------------------------------------------------------- access / workforce
+  - id: dist_city
+    name: Distance to nearest major city (≥1 M people)
+    theme: access
+    units: "km"
+    direction: lower_is_better
+    method: point_distance
+    points: major_cities
+    sources: [ne_populated_places]
+    description: Distance to the nearest Natural Earth place with POP_MAX ≥ 1,000,000 (workforce, market).
+  - id: pop_potential
+    name: Population potential
+    theme: access
+    units: "million people (distance-weighted)"
+    direction: higher_is_better
+    method: point_gravity
+    points: populated_places
+    sources: [ne_populated_places]
+    description: >
+      Σ population_i × exp(−d_i / 100 km) over Natural Earth places within 500 km. Proxy for the
+      local labour pool and demand (GHSL was unreachable).
+  # ---------------------------------------------------------------- stability
+  - id: stability
+    name: Political stability (WGI estimate)
+    theme: stability
+    units: "WGI score (−2.5…2.5)"
+    direction: higher_is_better
+    method: country_join
+    table: political_stability
+    sources: [vdem]
+    description: >
+      World Bank WGI "Political Stability and Absence of Violence" estimate, latest year
+      available in the V-Dem dataset.

@@ -1,0 +1,79 @@
+# Scoring model configuration.
+#
+# score(cell) = Σ_theme w_theme · mean(normalised indicators in theme) / Σ w_theme
+# Normalised indicators are in [0, 1] with 1 = most favourable (direction from layers.yaml).
+# Cells failing any active hard constraint are excluded (score = NaN) but remain on the map.
+
+normalization: percentile   # percentile | minmax
+
+themes:
+  cooling:      {label: "Cool climate",        indicators: [t_mean, cdd]}
+  energy:       {label: "Renewable resource",  indicators: [solar, wind]}
+  carbon:       {label: "Grid carbon",         indicators: [carbon]}
+  grid:         {label: "Grid access",         indicators: [dist_settlement]}
+  water:        {label: "Water availability",  indicators: [aridity]}
+  hazard:       {label: "Natural hazards",     indicators: [seismic, flood]}
+  connectivity: {label: "Connectivity",        indicators: [dist_ixp, dist_coast]}
+  access:       {label: "Workforce & market",  indicators: [dist_city, pop_potential]}
+  stability:    {label: "Political stability", indicators: [stability]}
+
+constraints:
+  # Each constraint excludes a cell when `indicator <op> value` holds.
+  - id: ice
+    label: Glaciated / ice sheet
+    indicator: ice_fraction
+    op: ">"
+    value: 0.5
+    default: true
+  - id: seismic_extreme
+    label: Very high seismic shaking frequency
+    indicator: seismic
+    op: ">"
+    value: 50.0          # >50 events/100 yr exceeding 0.05 g (≈ top 2–3 % of land)
+    default: true
+  - id: flood_extreme
+    label: Very high flood susceptibility
+    indicator: flood
+    op: ">"
+    value: 0.75
+    default: true
+  - id: hyper_arid
+    label: Extreme water scarcity (aridity index < 0.03)
+    indicator: aridity
+    op: "<"
+    value: 0.03
+    default: true
+  - id: remote
+    label: No realistic grid access (> 250 km from any settlement)
+    indicator: dist_settlement
+    op: ">"
+    value: 250.0
+    default: true
+
+presets:
+  balanced:
+    label: Balanced (equal weights)
+    weights: {cooling: 1, energy: 1, carbon: 1, grid: 1, water: 1, hazard: 1, connectivity: 1, access: 1, stability: 1}
+  green_energy:
+    label: Green & cheap energy
+    weights: {cooling: 1, energy: 3, carbon: 3, grid: 2, water: 1, hazard: 1, connectivity: 0.5, access: 0.5, stability: 1}
+  low_latency:
+    label: Low latency / connectivity
+    weights: {cooling: 0.5, energy: 0.5, carbon: 0.5, grid: 2, water: 0.5, hazard: 1, connectivity: 3, access: 3, stability: 1}
+  low_risk:
+    label: Low risk
+    weights: {cooling: 0.5, energy: 0.5, carbon: 0.5, grid: 1, water: 2, hazard: 3, connectivity: 0.5, access: 0.5, stability: 3}
+  cool_climate:
+    label: Cool climate
+    weights: {cooling: 4, energy: 1, carbon: 1, grid: 1, water: 1, hazard: 1, connectivity: 0.5, access: 0.5, stability: 1}
+
+ranking:
+  top_n: 50
+  min_cells_region: 3      # regions need ≥ N scored cells to be ranked
+  region_stat: top_decile_mean   # mean score of a region's best 10 % cells (≥1 cell)
+
+sensitivity:
+  n_scenarios: 2000
+  dirichlet_alpha: 1.0
+  top_fraction: 0.05
+  seed: 42

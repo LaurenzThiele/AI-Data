@@ -1,0 +1,123 @@
+"""Cached, checksum-verified downloads of every registered source."""
+
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import logging
+import tarfile
+from pathlib import Path
+
+import requests
+import yaml
+
+from dcsite.config import Source, load_registry
+from dcsite.paths import CONFIG_DIR, RAW_DIR
+
+log = logging.getLogger(__name__)
+CHECKSUM_FILE = CONFIG_DIR / "checksums.yaml"
+_CHUNK = 1 << 20
+
+
+def sha256sum(path: Path) -> str:
+    """Return the hex SHA-256 digest of a file."""
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for block in iter(lambda: fh.read(_CHUNK), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def load_checksums() -> dict[str, str]:
+    """Read recorded checksums (source id → sha256)."""
+    if not CHECKSUM_FILE.exists():
+        return {}
+    data = yaml.safe_load(CHECKSUM_FILE.read_text(encoding="utf-8")) or {}
+    return {str(k): str(v) for k, v in data.items()}
+
+
+def save_checksums(checksums: dict[str, str]) -> None:
+    """Write checksums back to ``config/checksums.yaml`` (sorted, stable)."""
+    header = "# SHA-256 of every downloaded source (written by `dcsite download --record`).\n"
+    body = yaml.safe_dump(dict(sorted(checksums.items())), sort_keys=True)
+    CHECKSUM_FILE.write_text(header + body, encoding="utf-8")
+
+
+def _package_path(url: str) -> Path:
+    """Resolve ``package://<pkg>/<relative path>`` to a file inside an installed package."""
+    pkg, _, rel = url.removeprefix("package://").partition("/")
+    spec = importlib.util.find_spec(pkg)
+    if spec is None or spec.origin is None:
+        raise FileNotFoundError(f"package {pkg!r} is not installed")
+    path = Path(spec.origin).parent / rel
+    if not path.exists():
+        raise FileNotFoundError(path)
+    return path
+
+
+def _fetch(url: str, dest: Path, timeout: int = 300) -> None:
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    with requests.get(url, stream=True, timeout=timeout) as resp:
+        resp.raise_for_status()
+        with tmp.open("wb") as fh:
+            for block in resp.iter_content(_CHUNK):
+                fh.write(block)
+    tmp.replace(dest)
+
+
+def source_path(source_id: str) -> Path:
+    """Local path of a source's usable file (extracted member for archives)."""
+    src = load_registry().sources[source_id]
+    if src.url.startswith("package://"):
+        return _package_path(src.url)
+    path = RAW_DIR / source_id / src.filename
+    if src.member:
+        return RAW_DIR / source_id / Path(src.member).name
+    return path
+
+
+def fetch_source(source_id: str, src: Source, checksums: dict[str, str], record: bool) -> Path:
+    """Download one source if missing, verify its checksum and extract archive members."""
+    if src.url.startswith("package://"):
+        path = _package_path(src.url)
+    else:
+        folder = RAW_DIR / source_id
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / src.filename
+        if not path.exists():
+            log.info("downloading %s", src.url)
+            _fetch(src.url, path)
+    digest = sha256sum(path)
+    expected = checksums.get(source_id)
+    if expected and expected != digest and not record:
+        raise ValueError(
+            f"checksum mismatch for {source_id}: expected {expected}, got {digest}. "
+            "The upstream file changed; re-run with --record after reviewing it."
+        )
+    if record or not expected:
+        checksums[source_id] = digest
+    if src.member:
+        out = path.parent / Path(src.member).name
+        if not out.exists():
+            with tarfile.open(path) as tar:
+                member = tar.getmember(src.member)
+                fh = tar.extractfile(member)
+                if fh is None:
+                    raise ValueError(f"{src.member} is not a regular file")
+                out.write_bytes(fh.read())
+        return out
+    return path
+
+
+def download_all(only: list[str] | None = None, record: bool = False) -> dict[str, Path]:
+    """Download (or verify) every registered source; returns source id → local path."""
+    registry = load_registry()
+    checksums = load_checksums()
+    paths: dict[str, Path] = {}
+    for source_id, src in registry.sources.items():
+        if only and source_id not in only:
+            continue
+        paths[source_id] = fetch_source(source_id, src, checksums, record)
+        log.info("ok %-22s %s", source_id, paths[source_id])
+    save_checksums(checksums)
+    return paths
