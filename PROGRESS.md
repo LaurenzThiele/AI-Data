@@ -27,7 +27,7 @@
 - tests cover grid + aggregation; QA figure per layer in `docs/figures/`; summary stats table
 
 ## Next step
-Done: v1.0.0 tagged, PR into main opened. Remaining for the owner: enable GitHub Pages (Source: GitHub Actions) after merge.
+Done: PR into main opened. Tag v1.0.0 exists locally only: the session proxy refuses tag pushes (403), so tag the merge commit on main. Also enable GitHub Pages (Source: GitHub Actions) after merge.
 
 ## Open issues
 - Network allowlist is restrictive (only package registries, raw.githubusercontent.com).
