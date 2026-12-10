@@ -13,10 +13,10 @@
 | Phase | Status |
 |---|---|
 | 0 Scaffolding | ✅ done (lint + 27 tests pass) |
-| 1 Grid + vertical slice | 🔄 in progress (grid ✅ 81,723 cells; rasters running) |
-| 2 All indicators | ⏳ |
-| 3 Scoring | ⏳ |
-| 4 Validation + sensitivity | ⏳ |
+| 1 Grid + vertical slice | ✅ done |
+| 2 All indicators | ✅ 14 indicators, 100 % coverage, QA figures |
+| 3 Scoring | ✅ 5 presets, constraints, rankings, tests |
+| 4 Validation + sensitivity | ✅ AUC 0.90, MC 2000, notebook, methodology |
 | 5 Web export | ⏳ |
 | 6 Web app | ⏳ |
 | 7 Polish | ⏳ |
@@ -27,7 +27,7 @@
 - tests cover grid + aggregation; QA figure per layer in `docs/figures/`; summary stats table
 
 ## Next step
-Run `dcsite layers`, add figures module, check value ranges.
+Phase 5: web export (dcsite export) → web/public/data, size budget < 15 MB.
 
 ## Open issues
 - Network allowlist is restrictive (only package registries, raw.githubusercontent.com).

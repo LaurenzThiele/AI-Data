@@ -44,6 +44,7 @@ score:  ## Normalise, constrain, weight and rank
 
 validate:  ## Validation, sensitivity and correlation analysis
 	$(RUN) dcsite validate --res $(RES)
+	$(RUN) python notebooks/build_notebooks.py
 
 export:  ## Export compact web assets
 	$(RUN) dcsite export --res $(RES)

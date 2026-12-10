@@ -1,0 +1,268 @@
+{
+  "validation_points": {
+    "raw_points": 6131,
+    "kept_points": 5965,
+    "repaired_sign_flips": 74,
+    "cells_with_dc": 1157,
+    "cells_with_dc_in_grid": 1157
+  },
+  "discrimination": {
+    "balanced": {
+      "auc": 0.8965022927352506,
+      "mannwhitney_p": 0.0,
+      "top_decile_enrichment": 6.620003403072347,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.6677183350600546,
+      "median_other": 0.4945176601431954
+    },
+    "green_energy": {
+      "auc": 0.847551868928369,
+      "mannwhitney_p": 0.0,
+      "top_decile_enrichment": 5.479219526824892,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.6515059027509774,
+      "median_other": 0.4952148983514466
+    },
+    "low_latency": {
+      "auc": 0.9321961234035834,
+      "mannwhitney_p": 0.0,
+      "top_decile_enrichment": 7.657079654206395,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.7519672895099648,
+      "median_other": 0.48792986180791786
+    },
+    "low_risk": {
+      "auc": 0.8007622432568746,
+      "mannwhitney_p": 1.5827879107794983e-271,
+      "top_decile_enrichment": 3.8890359417526836,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.6295095887116768,
+      "median_other": 0.4938185183490583
+    },
+    "cool_climate": {
+      "auc": 0.7653342822092039,
+      "mannwhitney_p": 7.281015728542982e-212,
+      "top_decile_enrichment": 3.413709326649578,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.6294791543837089,
+      "median_other": 0.5109147753692674
+    },
+    "theme:cooling": {
+      "auc": 0.5430598502629335,
+      "mannwhitney_p": 2.356001835350443e-07,
+      "top_decile_enrichment": 0.0,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.5859621644110521,
+      "median_other": 0.5005261741024449
+    },
+    "theme:energy": {
+      "auc": 0.5000396503295794,
+      "mannwhitney_p": 0.4981496454586545,
+      "top_decile_enrichment": 0.27655366696907974,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.520398423925014,
+      "median_other": 0.5036312131372214
+    },
+    "theme:carbon": {
+      "auc": 0.6183120133782959,
+      "mannwhitney_p": 5.171699489188504e-44,
+      "top_decile_enrichment": 1.046850900682343,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.5943870683536869,
+      "median_other": 0.48797141528596955
+    },
+    "theme:grid": {
+      "auc": 0.8943082273725834,
+      "mannwhitney_p": 0.0,
+      "top_decile_enrichment": 6.602718798886778,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.931242505078192,
+      "median_other": 0.49322703800690143
+    },
+    "theme:water": {
+      "auc": 0.6686067078015949,
+      "mannwhitney_p": 6.481987655139171e-87,
+      "top_decile_enrichment": 1.0197916469484816,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.749663493306576,
+      "median_other": 0.49607816744573063
+    },
+    "theme:hazard": {
+      "auc": 0.3574035812014612,
+      "mannwhitney_p": 1.0,
+      "top_decile_enrichment": 0.12963453139175612,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.40823462470326227,
+      "median_other": 0.49205691245931327
+    },
+    "theme:connectivity": {
+      "auc": 0.8376332520880629,
+      "mannwhitney_p": 0.0,
+      "top_decile_enrichment": 4.632273921732086,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.7806588189226891,
+      "median_other": 0.4866712757886493
+    },
+    "theme:access": {
+      "auc": 0.8782451182516366,
+      "mannwhitney_p": 0.0,
+      "top_decile_enrichment": 6.109360074388954,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.9275715229681114,
+      "median_other": 0.4897671373681506
+    },
+    "theme:stability": {
+      "auc": 0.6792026093435617,
+      "mannwhitney_p": 3.214386460739876e-98,
+      "top_decile_enrichment": 0.9068264297940437,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 0.6812057952570911,
+      "median_other": 0.4945180000489464
+    },
+    "baseline:pop_potential": {
+      "auc": 0.8812496230483075,
+      "mannwhitney_p": 0.0,
+      "top_decile_enrichment": 5.6952770791444856,
+      "n_positive": 1157,
+      "n_total": 81723,
+      "median_positive": 2.8786261081695557,
+      "median_other": 0.19202205538749695
+    }
+  },
+  "dc_cells_excluded_share": 0.032843560933448576,
+  "sensitivity": {
+    "n_scenarios": 2000,
+    "dirichlet_alpha": 1.0,
+    "cells_always_top5": 8,
+    "cells_top5_majority": 2431,
+    "cells_ever_top5": 36538,
+    "top_countries": [
+      {
+        "iso3": "DNK",
+        "share_top": 0.918,
+        "mean_rank": 5.186,
+        "country": "Denmark"
+      },
+      {
+        "iso3": "IRL",
+        "share_top": 0.81,
+        "mean_rank": 6.778,
+        "country": "Ireland"
+      },
+      {
+        "iso3": "GBR",
+        "share_top": 0.712,
+        "mean_rank": 8.916,
+        "country": "United Kingdom"
+      },
+      {
+        "iso3": "SWE",
+        "share_top": 0.534,
+        "mean_rank": 13.754,
+        "country": "Sweden"
+      },
+      {
+        "iso3": "NOR",
+        "share_top": 0.534,
+        "mean_rank": 19.806,
+        "country": "Norway"
+      },
+      {
+        "iso3": "FIN",
+        "share_top": 0.526,
+        "mean_rank": 17.908,
+        "country": "Finland"
+      },
+      {
+        "iso3": "URY",
+        "share_top": 0.454,
+        "mean_rank": 17.302,
+        "country": "Uruguay"
+      },
+      {
+        "iso3": "CHE",
+        "share_top": 0.452,
+        "mean_rank": 19.376,
+        "country": "Switzerland"
+      },
+      {
+        "iso3": "KOR",
+        "share_top": 0.442,
+        "mean_rank": 16.038,
+        "country": "South Korea"
+      },
+      {
+        "iso3": "PRK",
+        "share_top": 0.428,
+        "mean_rank": 14.55,
+        "country": "North Korea"
+      },
+      {
+        "iso3": "CRI",
+        "share_top": 0.386,
+        "mean_rank": 25.206,
+        "country": "Costa Rica"
+      },
+      {
+        "iso3": "BTN",
+        "share_top": 0.382,
+        "mean_rank": 25.036,
+        "country": "Bhutan"
+      },
+      {
+        "iso3": "EST",
+        "share_top": 0.34,
+        "mean_rank": 20.084,
+        "country": "Estonia"
+      },
+      {
+        "iso3": "JPN",
+        "share_top": 0.31,
+        "mean_rank": 25.974,
+        "country": "Japan"
+      },
+      {
+        "iso3": "NZL",
+        "share_top": 0.308,
+        "mean_rank": 18.59,
+        "country": "New Zealand"
+      }
+    ]
+  },
+  "strong_correlations": [
+    {
+      "a": "t_mean",
+      "b": "cdd",
+      "rho": 0.9724035919966274
+    },
+    {
+      "a": "dist_city",
+      "b": "pop_potential",
+      "rho": -0.9123747440808537
+    },
+    {
+      "a": "dist_ixp",
+      "b": "pop_potential",
+      "rho": -0.7801543483783049
+    },
+    {
+      "a": "dist_ixp",
+      "b": "dist_city",
+      "rho": 0.7715904280290041
+    }
+  ]
+}

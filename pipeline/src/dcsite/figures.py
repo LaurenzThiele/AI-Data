@@ -64,10 +64,19 @@ def map_figure(
     vmax: float | None = None,
     note: str = "",
     log_scale: bool = False,
+    grey_img: Array | None = None,
 ) -> Path:
     """Save a world quick-look map of a hexagon image with colour bar and caption."""
     fig, ax = plt.subplots(figsize=(11, 5.0), dpi=110)
     ax.set_facecolor("#e9eef2")
+    if grey_img is not None:
+        grey = np.where(np.isfinite(grey_img), 1.0, np.nan)
+        ax.imshow(
+            grey,
+            extent=EXTENT,
+            cmap=mpl.colors.ListedColormap(["#b8bec6"]),
+            interpolation="nearest",
+        )
     norm = mpl.colors.LogNorm(vmin=vmin, vmax=vmax) if log_scale else None
     if log_scale and vmin is not None:
         img = np.where(np.isfinite(img), np.maximum(img, vmin), np.nan)  # zeros → floor colour
