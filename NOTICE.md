@@ -20,3 +20,7 @@ datasets that keep their own licences; see `docs/data-sources.md` for the full t
 - Cloudflare edge locations (tobilg/cloudflare-edge-locations): MIT.
 - **Data centers (c) Ringmast4r - Global-Data-Center-Map**,
   https://github.com/Ringmast4r/Global-Data-Center-Map (free use with attribution).
+
+## Fonts
+
+- Archivo (Omnibus-Type), SIL Open Font License 1.1, self-hosted via @fontsource-variable/archivo.
