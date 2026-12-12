@@ -8,14 +8,14 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **A global, transparent, multi-criteria site-suitability index for AI data centres. It scores
-81,723 land hexagons (H3 resolution 4, ≈ 1,770 km² each) on 14 open indicators. An interactive
+81,723 land hexagons (H3 resolution 4, ≈ 1,770 km² each) on 17 open indicators. An interactive
 map shows how the answer changes with your priorities.**
 
 **▶ Live app:** <https://laurenzthiele.github.io/AI-Data/> (published by the Pages workflow once merged to `main`) ·
 **Method:** [`docs/methodology.md`](docs/methodology.md) ·
 **Validation notebook:** [`notebooks/validation.ipynb`](notebooks/validation.ipynb)
 
-![The app: balanced weights, top hotspots in Denmark, southern Sweden and Ireland](docs/img/app-overview.jpg)
+![The app: balanced weights, top hotspots in Uruguay, Northern Europe and Ireland, with Epoch AI compute sites as dots](docs/img/app-overview.jpg)
 
 <p align="center"><img src="docs/img/presets.gif" width="720" alt="Cycling through the five presets: balanced, green energy, low latency, low risk, cool climate"></p>
 
@@ -32,41 +32,47 @@ your choice of weights**.
 
 ## Key findings
 
+Numbers are from the v1.1 build (ERA5 1991–2020 climate, Global Solar Atlas, JRC flood,
+Aqueduct, IBTrACS, gridfinder).
+
 | Preset | Top 5 countries (mean of each country's best 10 % of cells) |
 |---|---|
-| **Balanced** | Denmark · Ireland · United Kingdom · Sweden · Finland |
-| **Green & cheap energy** | Costa Rica · Denmark · Bhutan · Norway · Sweden |
-| **Low latency / connectivity** | Denmark · Ireland · United Kingdom · South Korea · Uruguay |
-| **Low risk** | Norway · Denmark · Uruguay · Ireland · Greenland |
-| **Cool climate** | Denmark · Norway · Bhutan · Ireland · Finland |
+| **Balanced** | Uruguay · Denmark · Ireland · Switzerland · Finland |
+| **Green & cheap energy** | Uruguay · New Zealand · Iceland · Denmark · Norway |
+| **Low latency** | United Kingdom · Denmark · Ireland · Netherlands · Uruguay |
+| **Low risk** | Uruguay · Norway · Denmark · Ireland · Lithuania |
+| **Cool climate** | Switzerland · Iceland · Norway · Denmark · Ireland |
 
-1. **Northern Europe wins on robustness, not on any single factor.** Under 2,000 random
-   weightings (Dirichlet α = 1), Denmark is in the global top 10 countries **92 %** of the time,
-   Ireland 81 % and the UK 71 %. Sweden, Norway and Finland are around 53 %. Denmark is not in the top 10
-   countries on *any* single theme (its best is grid access, 12th). It wins because it has no
-   weak one: low-carbon grid, cool, flat and
-   quake-free, and next to dense European fibre and population.
-2. **The model rediscovers today's industry geography.** We never used existing data centres
+1. **Robustness beats any single strength.** Under 2,000 random weightings (Dirichlet α = 1),
+   Denmark is in the global top 10 countries **96 %** of the time, Uruguay 78 %, Ireland 76 %,
+   and New Zealand and the UK about 65 %. Denmark's best single-theme rank is only 30th
+   (connectivity). It wins because it has no weak theme: low-carbon grid, cool, flat, quake-free,
+   and next to dense European fibre and population.
+2. **Uruguay is the surprise leader of the balanced preset.** It ranks 2nd in the world on
+   political stability, 25th on grid carbon, and has a temperate,
+   low-hazard coast next to the Buenos Aires–Montevideo market. The v1.1 data moved it up from
+   outside the top five.
+3. **The model rediscovers today's industry geography.** We never used existing data centres
    to fit it, yet the balanced score separates the 1,157 cells with known facilities from all
-   other land with **ROC AUC 0.90** (low-latency preset: 0.93). The top decile of cells holds
-   **6.6×** its share of data centres.
-3. **But a population-only baseline gets AUC 0.88.** Most of that discrimination is
-   "data centres sit near people and fibre". Climate (AUC 0.54), renewables (0.50) and hazard
-   (0.36) do *not* explain where data centres are today. That is the case for siting the
-   *next* wave differently: the industry has followed latency, not power or cooling.
-4. **Green presets reshuffle the map.** Costa Rica, Bhutan, Norway, New Zealand and
-   Switzerland rise. These are hydro- and geothermal-rich grids in cool or moderate climates,
-   mostly absent from today's data-centre map.
-5. **A surprise worth explaining: North Korea ranks #8 under balanced weights.** The model sees
-   a temperate, well-watered, low-hazard peninsula next to Seoul's interconnection hubs
-   and population. Its World Bank "political stability / absence of violence" estimate is +0.32,
-   above the 78th percentile, because it measures violence, not openness or sanctions risk. This
-   shows the main limitation of any physical-suitability index. **It cannot see feasibility.**
-   Sanctions, rule of law and market access belong in a constraint layer you add for your use
-   case. A cross-border proximity proxy happily borrows a neighbour's fibre.
-6. **Only 8 cells are top-5 % under every weighting, all in Denmark.** 2,431 cells are top-5 %
-   in most scenarios, and 36,538 are top-5 % in at least one. Beyond a small robust core, *where to
-   build* is a statement of priorities. The app is designed to make that trade-off visible.
+   other land with **ROC AUC 0.88** (low-latency preset: 0.92). The top decile of cells holds
+   **5.9×** its share of data centres.
+4. **But a population-only baseline does just as well (AUC 0.88).** Most of that
+   discrimination is "data centres sit near people and fibre". Cooling (AUC 0.52), renewables
+   (0.45), water (0.53) and hazard (0.41) do *not* explain where data centres are today. The
+   frontier AI campuses in Epoch AI's GPU-cluster data (116 precisely located sites) tell the same
+   story: balanced AUC 0.88, population baseline 0.91. So far the industry has followed latency
+   and markets, not power or cooling.
+5. **Better data lowered the headline AUC, and that is the honest result.** v1.0 scored 0.90.
+   The v1.1 grid (gridfinder) and water (Aqueduct) layers replace proxies that partly encoded
+   population, so their themes now discriminate less (grid 0.89 → 0.81, water 0.67 → 0.53).
+   We kept the weights as designed rather than tune them back towards the population baseline.
+6. **Only 3 cells are top-5 % under every weighting:** Helsinki and Turku in Finland, and the
+   Isle of Man. 2,167 cells are top-5 % in most scenarios and 36,117 in at least one. Beyond a
+   small robust core, *where to build* is a statement of priorities. The app is designed to make
+   that trade-off visible.
+7. **Physical suitability is not feasibility.** The index cannot see sanctions, rule of law or
+   market access; v1.0 put North Korea in the balanced top 10 (it is now 34th). Treat those as a
+   constraint layer you add for your use case.
 
 <table>
 <tr>
@@ -128,8 +134,8 @@ flowchart LR
   - each indicator becomes a mid-rank percentile (0 = worst, 1 = best);
   - each theme is the mean of its indicators, so correlated pairs inside a theme count once;
   - the cell score is the weighted mean of the themes;
-  - five hard constraints exclude 11.3 % of land: ice sheet, extreme seismicity, extreme flood
-    susceptibility, hyper-aridity, > 250 km from any settlement.
+  - five hard constraints exclude 15.4 % of land: ice sheet, extreme seismicity, extreme flood
+    susceptibility, hyper-aridity, > 300 km from the predicted grid.
 
   All of this is configured in [`config/scoring.yaml`](config/scoring.yaml). Regions and
   countries are ranked by the mean of their best 10 % of cells, so a large country isn't
@@ -155,7 +161,7 @@ flowchart LR
 
 <table>
 <tr>
-<td width="70%"><img src="docs/img/app-detail.jpg" alt="Detail panel for the top-ranked hexagon near Odense, Denmark"></td>
+<td width="70%"><img src="docs/img/app-detail.jpg" alt="Detail panel for the top-ranked hexagon near Carmelo, Uruguay"></td>
 <td width="30%"><img src="docs/img/app-mobile.jpg" alt="Mobile layout"></td>
 </tr>
 </table>

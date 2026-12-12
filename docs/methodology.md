@@ -66,26 +66,26 @@ continent-median imputation.
    one theme (see §5), so they do not get double weight.
 3. **Weights.** score = Σ w_t · theme_t / Σ w_t. Missing themes are renormalised per cell.
 4. **Hard constraints** (configurable in `config/scoring.yaml`, toggleable in the app) exclude
-   11.3 % of land:
+   15.4 % of land (12,602 cells; one cell can fail several rules):
 
    | Constraint | Rule | Cells excluded |
    |---|---|---|
    | Ice | > 50 % glaciated (NE glaciated areas) | 1,375 |
    | Extreme seismic | > 10 events ≥0.05 g per 100 yr (≈ top 1.5 %) | 1,187 |
-   | Extreme flood | > 80 % of the cell floods in a 100-year event (≈ top 1.4 %) | 922 |
-   | Hyper-arid | aridity index < 0.03 | 1,878 |
-   | Remote | > 300 km from the predicted MV/HV grid | 5,323 |
+   | Extreme flood | > 80 % of the cell floods in a 100-year event (≈ top 1.4 %) | 1,179 |
+   | Hyper-arid | aridity index < 0.03 | 1,835 |
+   | Remote | > 300 km from the predicted MV/HV grid | 9,038 |
 
 5. **Presets** re-weight the themes. The table shows the top countries by the mean score of their
    best 10 % of cells:
 
    | Preset | Emphasis | Top 5 countries |
    |---|---|---|
-   | Balanced | equal | Denmark, Ireland, United Kingdom, Sweden, Finland |
-   | Green & cheap energy | renewables ×3, carbon ×3, grid ×2 | Costa Rica, Denmark, Bhutan, Norway, Sweden |
-   | Low latency | connectivity ×3, workforce ×3, grid ×2 | Denmark, Ireland, United Kingdom, South Korea, Uruguay |
-   | Low risk | hazards ×3, stability ×3, water ×2 | Norway, Denmark, Uruguay, Ireland, Greenland |
-   | Cool climate | cooling ×4 | Denmark, Norway, Bhutan, Ireland, Finland |
+   | Balanced | equal | Uruguay, Denmark, Ireland, Switzerland, Finland |
+   | Green & cheap energy | renewables ×3, carbon ×3, grid ×2 | Uruguay, New Zealand, Iceland, Denmark, Norway |
+   | Low latency | connectivity ×3, workforce ×3, grid ×2 | United Kingdom, Denmark, Ireland, Netherlands, Uruguay |
+   | Low risk | hazards ×3, stability ×3, water ×2 | Uruguay, Norway, Denmark, Ireland, Lithuania |
+   | Cool climate | cooling ×4 | Switzerland, Iceland, Norway, Denmark, Ireland |
 
    Full tables: [`rankings.md`](rankings.md) and `data/processed/rankings/*.csv`.
 
@@ -101,51 +101,67 @@ H3 cells.
 
 **Test.** We compare the *unconstrained* score of those cells with all other land cells, using
 ROC AUC, a one-sided Mann–Whitney U test and top-decile enrichment. Unconstrained matters
-because 3.3 % of data-centre cells fall in excluded land, for example Tokyo under the seismic
+because 2.6 % of data-centre cells fall in excluded land, for example Tokyo under the seismic
 constraint.
 
 | Score | AUC | Top-decile enrichment |
 |---|---|---|
-| Balanced | **0.90** | 6.6× |
-| Low latency | 0.93 | 7.7× |
-| Green energy | 0.85 | 5.5× |
-| Low risk | 0.80 | 3.9× |
-| Cool climate | 0.77 | 3.4× |
+| Balanced | **0.88** | 5.9× |
+| Low latency | 0.92 | 7.2× |
+| Green energy | 0.81 | 3.9× |
+| Low risk | 0.78 | 3.4× |
+| Cool climate | 0.70 | 2.4× |
 | *Baseline: population potential only* | 0.88 | 5.7× |
 
 ![Distribution](figures/analysis/validation_distribution.png)
 ![Theme AUC](figures/analysis/validation_theme_auc.png)
 
 **Interpretation, stated honestly.** The index ranks today's data-centre locations highly
-(AUC 0.90), but a demand-only baseline gets almost as far (0.88). The themes that discriminate are
-grid access, workforce/market and connectivity, which all measure proximity to existing
-metropolitan areas. Cooling (0.54) and renewables (0.50) carry essentially no signal, and natural
-hazards are *anti*-correlated (0.36): existing facilities cluster in coastal, river-side and
-seismically active metros (Tokyo, the Bay Area, Singapore). This does **not** say the index is
-wrong. Existing sites reflect yesterday's priorities (latency to users, fibre, real estate), while
-power-hungry AI training campuses are less latency-bound and more energy-, cooling- and
-risk-bound. The validation shows the index captures the established logic, and the theme analysis
-shows where a forward-looking siting strategy departs from it.
+(AUC 0.88), but a demand-only baseline does just as well (0.88). The themes that discriminate are
+workforce/market (0.88), connectivity (0.84) and grid access (0.81), which all measure proximity
+to existing metropolitan areas. Cooling (0.52), water (0.53) and renewables (0.45) carry
+essentially no signal, and natural hazards are *anti*-correlated (0.41): existing facilities
+cluster in coastal, river-side and seismically active metros (Tokyo, the Bay Area, Singapore).
+This does **not** say the index is wrong. Existing sites reflect yesterday's priorities (latency
+to users, fibre, real estate), while power-hungry AI training campuses are less latency-bound and
+more energy-, cooling- and risk-bound. The validation shows the index captures the established
+logic, and the theme analysis shows where a forward-looking siting strategy departs from it.
+
+**Why v1.1 scores lower than v1.0 (0.90).** The v1.1 grid layer (gridfinder distance to the
+predicted medium-voltage network) and water layer (Aqueduct 4.0 baseline water stress) replace
+proxies that were partly population in disguise. Their themes discriminate less (grid
+0.89 → 0.81, water 0.67 → 0.53), which pulls the composite down. We did not re-tune weights to
+recover the old figure: the weights encode siting priorities, not a fit to today's map.
+
+**Second test: frontier AI compute sites.** Epoch AI's *Data on GPU Clusters* (CC BY) lists AI
+supercomputers with coordinates. We keep the 116 entries whose location is more precise than a
+country centroid (108 H3 cells; 8 % of them fall in constrained land). Against these the
+balanced score reaches AUC 0.88 and the low-latency preset 0.94, but population potential alone
+reaches 0.91, and cool climate only 0.69. Today's AI campuses have so far been built where
+existing data-centre markets are, not where power and cooling are best. This is a small, recent
+and US-heavy sample (42 of 116 sites), so treat it as a sanity check, not a second calibration target.
 
 ## 5. Sensitivity and robustness
 
 **Monte Carlo weights.** We draw 2,000 weight vectors from a symmetric Dirichlet(α = 1), uniform
 over the 9-simplex, and record each cell's share of scenarios in the global top 5 %:
 
-- 36,538 cells are top-5 % in at least one scenario. 2,431 are in it in the majority of scenarios.
-  8 cells are in it in ≥ 99 % of scenarios, all in Denmark (Vejle, Flensburg area, Århus, Odense).
-- Country level (top-10 by best-decile mean, 500 scenarios): Denmark 92 %, Ireland 81 %,
-  United Kingdom 71 %, Sweden 53 %, Norway 53 %, Finland 53 %, Uruguay 45 %, Switzerland 45 %,
-  South Korea 44 %.
+- 36,117 cells are top-5 % in at least one scenario. 2,167 are in it in the majority of scenarios.
+  3 cells are in it in ≥ 99 % of scenarios: Helsinki and Turku (Uusimaa, Finland) and the
+  Isle of Man.
+- Country level (top-10 by best-decile mean, 500 scenarios): Denmark 96 %, Uruguay 78 %,
+  Ireland 76 %, New Zealand 65 %, United Kingdom 64 %, Finland 60 %, Switzerland 60 %,
+  Norway 58 %, Sweden 57 %, Iceland 48 %.
 
 ![Rank stability](figures/rank_stability.png)
 ![Country stability](figures/analysis/country_rank_stability.png)
 
 **Correlation check.** Spearman |ρ| ≥ 0.7 pairs: temperature ↔ CDD (0.97), city distance ↔
-population potential (−0.91), IXP distance ↔ population potential (−0.78), and IXP distance ↔ city
-distance (0.77). The first two pairs are within-theme and are averaged before weighting. The
-cross-theme proximity overlap means connectivity and workforce partly reward the same thing. Users
-who want to avoid this can zero one of the two themes in the app.
+population potential (−0.91), CDD ↔ wet-bulb (0.89), temperature ↔ wet-bulb (0.88), IXP distance ↔
+population potential (−0.78), IXP distance ↔ city distance (0.77), and grid distance ↔ population
+potential (−0.75). The temperature pairs are within the cooling theme and are averaged before
+weighting. The cross-theme proximity overlap means connectivity, workforce and grid access partly
+reward the same thing. Users who want to avoid this can zero one of those themes in the app.
 
 ![Correlation](figures/analysis/indicator_correlation.png)
 
