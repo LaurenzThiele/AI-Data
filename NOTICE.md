@@ -8,6 +8,7 @@ datasets that keep their own licences; see `docs/data-sources.md` for the full t
 - Global river flood hazard maps v2.1 (European Commission JRC / Copernicus Emergency Management Service, Baugh et al. 2024): © European Union, CC BY 4.0. Modified: depth classes reduced to the flooded share per 5′ pixel.
 - Aqueduct 4.0 (World Resources Institute, Kuzma et al. 2023): CC BY 4.0.
 - IBTrACS v04r01 (NOAA NCEI; Knapp et al. 2010, doi:10.25921/82ty-9e16): public domain.
+- Epoch AI, "Data on GPU Clusters" (epoch.ai/data/gpu-clusters): Creative Commons Attribution. Used for the map overlay and a secondary validation set only.
 - gridfinder (Arderne, Zorn, Nicolas & Koks 2020, Scientific Data 7:19; doi:10.5281/zenodo.3628142): CC BY 4.0.
 - ERA5 (Copernicus Climate Change Service / ECMWF): contains modified Copernicus Climate Change Service information (ERA5 monthly averaged reanalysis, 1991–2020), CC BY 4.0. Neither the European Commission nor ECMWF is responsible for any use of this information.
 - ETOPO5 (NOAA NGDC): public domain.

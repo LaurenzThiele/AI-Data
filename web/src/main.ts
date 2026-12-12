@@ -2,7 +2,7 @@
 import { cellToLatLng } from 'h3-js';
 import { breakdownChart } from './chart';
 import { cssGradient } from './colors';
-import { loadBasemap, loadCells, loadMeta } from './data';
+import { loadAiSites, loadBasemap, loadCells, loadMeta } from './data';
 import { createMap, type HexMap } from './map';
 import {
   cellRank,
@@ -14,7 +14,7 @@ import {
   weightedScore,
 } from './scoring';
 import './styles.css';
-import type { Cells, Meta } from './types';
+import type { AiSite, Cells, Meta } from './types';
 
 interface State {
   weights: Record<string, number>;
@@ -23,6 +23,7 @@ interface State {
   selected: number | null;
   scores: Float32Array;
   range: [number, number];
+  showSites: boolean;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -35,7 +36,7 @@ function escapeHtml(s: string): string {
 
 async function main(): Promise<void> {
   const loadingText = $('loading-text');
-  const [meta, basemap] = await Promise.all([loadMeta(), loadBasemap()]);
+  const [meta, basemap, sites] = await Promise.all([loadMeta(), loadBasemap(), loadAiSites()]);
   const cells = await loadCells(meta, (f) => {
     loadingText.textContent = `Loading 80,000 hexagons… ${Math.round(f * 100)} %`;
   });
@@ -48,9 +49,11 @@ async function main(): Promise<void> {
     selected: null,
     scores: new Float32Array(cells.n),
     range: [0, 1],
+    showSites: sites.length > 0,
   };
 
-  const hexMap = createMap($('map'), basemap, cells.h3, select, hover);
+  const hexMap = createMap($('map'), basemap, cells.h3, select, hover, sites, siteHover);
+  setupSites(sites, state, () => redraw(state.selected));
   $('legend').querySelector<HTMLElement>('.legend-bar')!.style.background = cssGradient();
 
   buildPresets(meta, state, recompute);
@@ -73,7 +76,7 @@ async function main(): Promise<void> {
     state.range = scoreRange(state.scores);
     const t1 = performance.now();
     renderRankings(meta, cells, state, hexMap, select);
-    hexMap.update({ scores: state.scores, range: state.range, selected: state.selected, showExcluded: true });
+    redraw(state.selected);
     $('leg-lo').textContent = state.range[0].toFixed(2);
     $('leg-hi').textContent = state.range[1].toFixed(2);
     if (state.selected !== null) renderDetail(meta, cells, themes, state);
@@ -85,8 +88,39 @@ async function main(): Promise<void> {
     state.selected = i;
     const panel = $('detail');
     panel.hidden = i === null;
-    hexMap.update({ scores: state.scores, range: state.range, selected: i, showExcluded: true });
+    redraw(i);
     if (i !== null) renderDetail(meta, cells, themes, state);
+  }
+
+  function redraw(selected: number | null): void {
+    hexMap.update({
+      scores: state.scores,
+      range: state.range,
+      selected,
+      showExcluded: true,
+      showSites: state.showSites,
+    });
+  }
+
+  function siteHover(site: AiSite | null, x: number, y: number): void {
+    const tip = $('tooltip');
+    if (site === null) {
+      tip.hidden = true;
+      return;
+    }
+    const facts = [
+      site.powerMw !== null ? `${fmt(site.powerMw, 1)} MW` : null,
+      site.h100e !== null ? `${Math.round(site.h100e).toLocaleString('en')} H100e` : null,
+      site.since ? `operational ${site.since}` : null,
+    ].filter(Boolean);
+    tip.hidden = false;
+    tip.style.left = `${x + 14}px`;
+    tip.style.top = `${y + 14}px`;
+    tip.innerHTML = `<strong>${escapeHtml(site.name)}</strong><br>${escapeHtml(site.owner)} · ${escapeHtml(
+      site.country,
+    )}<br>${escapeHtml(facts.join(' · '))}${
+      site.n > 1 ? `<br><span class="muted">${site.n - 1} more Epoch entr${site.n > 2 ? 'ies' : 'y'} at this location</span>` : ''
+    }${site.certainty && site.certainty !== 'Confirmed' ? `<br><span class="muted">certainty: ${escapeHtml(site.certainty)}</span>` : ''}`;
   }
 
   function hover(i: number | null, x: number, y: number): void {
@@ -188,6 +222,23 @@ function buildConstraints(meta: Meta, state: State, recompute: () => void): void
     });
     box.append(row);
   }
+}
+
+function setupSites(sites: AiSite[], state: State, redraw: () => void): void {
+  const input = $<HTMLInputElement>('show-sites');
+  const row = $('sites-toggle');
+  if (!sites.length) {
+    row.hidden = true;
+    $('legend-sites').hidden = true;
+    return;
+  }
+  $('sites-count').textContent = sites.length.toLocaleString('en');
+  input.checked = state.showSites;
+  input.addEventListener('change', () => {
+    state.showSites = input.checked;
+    $('legend-sites').hidden = !input.checked;
+    redraw();
+  });
 }
 
 function buildTabs(): void {

@@ -251,3 +251,37 @@ def read_gridfinder_lines() -> gpd.GeoSeries:
     """Predicted (gridfinder) medium- and high-voltage network (line geometries, EPSG:4326)."""
     gdf = gpd.read_file(source_path("gridfinder"), columns=[])
     return gdf.geometry
+
+
+def read_epoch_clusters() -> pd.DataFrame:
+    """Epoch AI GPU clusters, one row per site, with a flag for site-level coordinates.
+
+    Epoch places clusters whose address is unknown (including all of China, which the public
+    dataset anonymises) at the country centroid. Those rows have ``precise = False``. A site
+    with several build phases (for example three Colossus phases at one address) keeps the
+    phase with the most compute, since the phases share one location.
+    """
+    raw = pd.read_csv(source_path("epoch_gpu_clusters"))
+    raw = raw[raw["latitude"].notna() & raw["longitude"].notna()]
+    loc = raw["Location"].fillna("").astype(str).str.strip()
+    country = raw["Country"].fillna("").astype(str).str.strip()
+    df = pd.DataFrame(
+        {
+            "name": raw["Name"].astype(str),
+            "owner": raw["Owner"].fillna("").astype(str),
+            "country": country,
+            "sector": raw["Sector"].fillna("").astype(str),
+            "certainty": raw["Certainty"].fillna("").astype(str),
+            "first_operational": raw["First Operational Date"].fillna("").astype(str),
+            "power_mw": pd.to_numeric(raw["Power Capacity (MW)"], errors="coerce"),
+            "h100e": pd.to_numeric(raw["H100 equivalents"], errors="coerce"),
+            "lat": raw["latitude"].astype("float64"),
+            "lon": raw["longitude"].astype("float64"),
+            "precise": (loc != "") & (loc != country),
+        }
+    )
+    key = [df["lat"].round(3), df["lon"].round(3)]
+    df = df.sort_values("h100e", ascending=False, na_position="last")
+    sites = df.groupby(key, sort=False).head(1).copy()
+    sites["n_entries"] = df.groupby(key, sort=False)["name"].transform("size").loc[sites.index]
+    return sites.reset_index(drop=True)

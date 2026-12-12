@@ -63,3 +63,18 @@ export interface Cells {
   /** Share of Monte Carlo weightings placing the cell in the global top 5 %, 0–255. */
   stab: Uint8Array;
 }
+
+/** Existing AI compute site (Epoch AI GPU clusters with site-level coordinates). */
+export interface AiSite {
+  name: string;
+  owner: string;
+  country: string;
+  powerMw: number | null;
+  h100e: number | null;
+  since: string;
+  certainty: string;
+  lon: number;
+  lat: number;
+  /** Number of Epoch entries (build phases or separate clusters) at this location. */
+  n: number;
+}

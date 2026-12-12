@@ -93,6 +93,7 @@ footer { display: flex; justify-content: space-between; align-items: center; bor
 .legend-bar { height: 10px; border-radius: 3px; }
 .legend-labels { display: flex; justify-content: space-between; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .legend-excl { margin-top: 6px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.legend-excl i.dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.8); border: 1px solid #0d1b2a; }
 .legend-excl i { width: 12px; height: 10px; background: rgba(120, 128, 140, 0.45); display: inline-block; border-radius: 2px; }
 
 #tooltip {

@@ -145,6 +145,15 @@ sources:
     year: "2026"
     homepage: https://github.com/Ringmast4r/Global-Data-Center-Map
     substitute_for: OpenStreetMap data_center features / PeeringDB (hosts blocked)
+  epoch_gpu_clusters:
+    name: Epoch AI GPU Clusters dataset (existing AI supercomputers with coordinates)
+    provider: Epoch AI
+    url: https://epoch.ai/data/gpu_clusters.csv
+    licence: Creative Commons Attribution (CC BY, per the dataset page); cite Epoch AI
+    resolution: "~480 clusters; site-level coordinates for about half, country centroids otherwise"
+    year: "2026 (continuously updated; snapshot pinned by checksum)"
+    homepage: https://epoch.ai/data/gpu-clusters
+    substitute_for: none (overlay and secondary validation set, not a scored indicator)
 
   gsa_pvout:
     name: Global Solar Atlas 2.0 — photovoltaic power potential (PVOUT), long-term yearly average

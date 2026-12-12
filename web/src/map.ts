@@ -1,16 +1,19 @@
 /** MapLibre basemap (self-contained GeoJSON, no API key) + deck.gl H3 hexagon overlay. */
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
+import { ScatterplotLayer } from '@deck.gl/layers';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import { EXCLUDED_COLOR, colorFor } from './colors';
+import type { AiSite } from './types';
 
 export interface MapState {
   scores: Float32Array;
   range: [number, number];
   selected: number | null;
   showExcluded: boolean;
+  showSites: boolean;
 }
 
 export interface HexMap {
@@ -25,6 +28,8 @@ export function createMap(
   h3: string[],
   onSelect: (i: number | null) => void,
   onHover: (i: number | null, x: number, y: number) => void,
+  sites: AiSite[] = [],
+  onSiteHover: (s: AiSite | null, x: number, y: number) => void = () => {},
 ): HexMap {
   const map = new maplibregl.Map({
     container,
@@ -59,7 +64,7 @@ export function createMap(
 
   function render(): void {
     if (!state) return;
-    const { scores, range, selected, showExcluded } = state;
+    const { scores, range, selected, showExcluded, showSites } = state;
     const [lo, hi] = range;
     const span = hi - lo || 1;
     const colors = new Uint8Array(indices.length * 4);
@@ -97,6 +102,27 @@ export function createMap(
               getLineColor: [255, 255, 255, 255],
               lineWidthMinPixels: 2.5,
               extruded: false,
+            }),
+          ]
+        : []),
+      ...(showSites && sites.length
+        ? [
+            new ScatterplotLayer<AiSite>({
+              id: 'ai-sites',
+              data: sites,
+              getPosition: (d) => [d.lon, d.lat],
+              // Area proportional to power; unknown power drawn at the minimum size.
+              getRadius: (d) => Math.sqrt(Math.max(d.powerMw ?? 0, 1)),
+              radiusUnits: 'pixels',
+              radiusScale: 1.1,
+              radiusMinPixels: 3,
+              radiusMaxPixels: 20,
+              getFillColor: [255, 255, 255, 200],
+              stroked: true,
+              getLineColor: [13, 27, 42, 255],
+              lineWidthMinPixels: 1,
+              pickable: true,
+              onHover: (info) => onSiteHover(info.object ?? null, info.x, info.y),
             }),
           ]
         : []),

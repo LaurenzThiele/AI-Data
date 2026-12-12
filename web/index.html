@@ -29,6 +29,13 @@
             <h2 id="h-constraints">Hard constraints</h2>
             <div id="constraints"></div>
           </section>
+          <section aria-labelledby="h-overlay">
+            <h2 id="h-overlay">Map overlay</h2>
+            <label class="toggle" id="sites-toggle" for="show-sites">
+              <input type="checkbox" id="show-sites" checked />
+              <span>Show existing AI compute sites (<span id="sites-count">–</span> GPU clusters, Epoch AI; dot area ∝ power)</span>
+            </label>
+          </section>
           <section aria-labelledby="h-rank">
             <h2 id="h-rank">Rankings</h2>
             <div class="tabs" role="tablist" aria-label="Ranking type">
@@ -51,6 +58,7 @@
           <div class="legend-bar"></div>
           <div class="legend-labels"><span id="leg-lo">low</span><span id="leg-hi">high</span></div>
           <div class="legend-excl"><i></i> excluded by constraints</div>
+          <div class="legend-excl" id="legend-sites"><i class="dot"></i> existing AI compute site</div>
         </div>
         <div id="tooltip" role="status" hidden></div>
         <div id="loading" role="status" aria-live="polite"><div class="spinner"></div><span id="loading-text">Loading 80,000 hexagons…</span></div>

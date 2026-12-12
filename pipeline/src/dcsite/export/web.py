@@ -45,6 +45,7 @@ ATTRIBUTION = [
     "Cloudflare edge locations (tobilg, MIT)",
     "Data centers (c) Ringmast4r - Global-Data-Center-Map",
     "Linke turbidity (Remund et al.) via pvlib",
+    "AI compute sites: Epoch AI, Data on GPU Clusters (CC BY)",
 ]
 
 
@@ -135,6 +136,47 @@ def write_basemap(out_dir: Path, tolerance_deg: float = 0.04) -> Path:
     return path
 
 
+def write_ai_sites(out_dir: Path) -> Path:
+    """Epoch AI GPU-cluster sites with site-level coordinates, as compact JSON for the overlay.
+
+    Country-centroid placements are left out: a dot in the middle of a country would read as
+    a real location.
+    """
+    from dcsite.layers.sources import read_epoch_clusters
+
+    sites = read_epoch_clusters()
+    sites = sites[sites["precise"]].sort_values("power_mw", ascending=False, na_position="last")
+
+    def num(v: object, digits: int) -> float | None:
+        return None if pd.isna(v) else round(float(str(v)), digits)
+
+    fields = ["name", "owner", "country", "power_mw", "h100e", "since", "certainty", "lon", "lat"]
+    rows = [
+        [
+            str(r["name"]),
+            str(r["owner"]),
+            str(r["country"]),
+            num(r["power_mw"], 1),
+            num(r["h100e"], 0),
+            str(r["first_operational"])[:7],
+            str(r["certainty"]),
+            num(r["lon"], 4),
+            num(r["lat"], 4),
+            int(str(r["n_entries"])),
+        ]
+        for r in sites.to_dict(orient="records")
+    ]
+    payload: dict[str, object] = {
+        "source": "Epoch AI, Data on GPU Clusters (CC BY)",
+        "fields": [*fields, "n"],
+        "sites": rows,
+    }
+    path = out_dir / "ai_sites.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+    log.info("ai_sites.json: %d sites", len(rows))
+    return path
+
+
 def export_web(res: int = 4, out_dir: Path = WEB_DATA_DIR) -> dict[str, int]:
     """Write ``cells.parquet`` and ``meta.json``; returns file sizes in bytes."""
     scored = pd.read_parquet(scores_path(res))
@@ -144,6 +186,7 @@ def export_web(res: int = 4, out_dir: Path = WEB_DATA_DIR) -> dict[str, int]:
         out_dir / "cells.parquet", index=False, compression="snappy", row_group_size=len(table)
     )
     write_basemap(out_dir)
+    write_ai_sites(out_dir)
     (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     keep = {".parquet", ".json", ".geojson"}
     sizes = {p.name: p.stat().st_size for p in out_dir.iterdir() if p.suffix in keep}

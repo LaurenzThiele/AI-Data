@@ -14,8 +14,9 @@ import pandas as pd
 from dcsite.config import load_registry, load_scoring
 from dcsite.download import source_path
 from dcsite.figures import hex_image, map_figure, pixel_index
-from dcsite.layers.sources import read_dc_atlas
+from dcsite.layers.sources import read_dc_atlas, read_epoch_clusters
 from dcsite.paths import DOCS_DIR, FIGURES_DIR, PROCESSED_DIR, scores_path
+from dcsite.score.model import weighted_score
 from dcsite.validate import analysis
 
 mpl.use("Agg")
@@ -79,8 +80,6 @@ def run_validation(res: int = 4) -> dict[str, object]:
     disc: dict[str, dict[str, float]] = {}
     for name in cfg.presets:
         # Unconstrained score: existing sites may sit in excluded cells (e.g. seismic Japan).
-        from dcsite.score.model import weighted_score
-
         s = weighted_score(scored[[f"t_{t}" for t in themes]], cfg.presets[name].weights)
         disc[name] = analysis.discrimination(s, positive)
     for t in themes:
@@ -89,6 +88,28 @@ def run_validation(res: int = 4) -> dict[str, object]:
         scored["pop_potential"].to_numpy(dtype="float64"), positive
     )
     results["discrimination"] = disc
+
+    # Secondary set: AI compute sites (Epoch AI GPU clusters with site-level coordinates).
+    ai = read_epoch_clusters()
+    ai = ai[ai["precise"]]
+    ai_cells = set(analysis.points_to_cells(ai["lat"].to_numpy(), ai["lon"].to_numpy(), res))
+    ai_pos = scored["h3"].isin(ai_cells).to_numpy()
+    ai_disc = {
+        name: analysis.discrimination(
+            weighted_score(scored[[f"t_{t}" for t in themes]], cfg.presets[name].weights), ai_pos
+        )
+        for name in cfg.presets
+    }
+    ai_disc["baseline:pop_potential"] = analysis.discrimination(
+        scored["pop_potential"].to_numpy(dtype="float64"), ai_pos
+    )
+    results["ai_sites"] = {
+        "sites": len(ai),
+        "cells_with_site": int(ai_pos.sum()),
+        "excluded_share": float(excluded[ai_pos].mean()) if ai_pos.any() else float("nan"),
+        "discrimination": ai_disc,
+    }
+    log.info("AI-site AUC (balanced) = %.3f", ai_disc["balanced"]["auc"])
     results["dc_cells_excluded_share"] = float(excluded[positive].mean())
     log.info("balanced AUC = %.3f", disc["balanced"]["auc"])
 
