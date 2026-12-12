@@ -88,24 +88,65 @@ def monthly_sums(ds: xr.Dataset, name: str) -> tuple[Array, int]:
     return sums, int(counts[0])
 
 
+def _datastores_client():  # type: ignore[no-untyped-def]
+    """ecmwf-datastores client (installed with cdsapi), used for resumable jobs."""
+    from ecmwf.datastores import Client
+
+    _client()  # same key checks and error message
+    url = os.environ.get("CDSAPI_URL", DEFAULT_URL)
+    key = os.environ.get("CDSAPI_KEY")
+    return Client(url=url, key=key, progress=False) if key else Client(progress=False)
+
+
+def _retrieve_resumable(request: dict[str, object], target: Path, poll_s: float = 60.0) -> Path:
+    """Submit ``request`` once and download its result to ``target``.
+
+    The job id is saved next to the target, so a restarted process re-attaches to the queued
+    job instead of submitting a duplicate (CDS queues can take hours per request).
+    """
+    import time
+
+    if target.exists():
+        return target
+    client = _datastores_client()
+    job_file = target.with_suffix(".job")
+    remote = None
+    if job_file.exists():
+        remote = client.get_remote(job_file.read_text().strip())
+        if remote.status in {"failed", "rejected", "dismissed", "deleted"}:
+            log.warning("ERA5: job %s is %s; resubmitting", remote.request_id, remote.status)
+            remote = None
+    if remote is None:
+        remote = client.submit(DATASET, request)
+        job_file.write_text(remote.request_id)
+        log.info("ERA5: submitted job %s for %s", remote.request_id, target.name)
+    else:
+        log.info("ERA5: re-attached to job %s for %s", remote.request_id, target.name)
+    while not remote.results_ready:
+        if remote.status in {"failed", "rejected", "dismissed"}:
+            job_file.unlink(missing_ok=True)
+            raise RuntimeError(f"ERA5 job {remote.request_id} {remote.status}")
+        time.sleep(poll_s)
+    part = target.with_suffix(target.suffix + ".part")
+    remote.download(str(part))
+    part.replace(target)
+    job_file.unlink(missing_ok=True)
+    return target
+
+
 def _fetch_block(block: tuple[int, ...], folder: Path) -> Path:
     target = folder / f"era5_{block[0]}_{block[-1]}.nc"
     if not target.exists():
-        part = target.with_suffix(".nc.part")
         log.info("ERA5: requesting %d-%d", block[0], block[-1])
         request = _request(list(VARIABLES), list(block), list(range(1, 13)))
-        _client().retrieve(DATASET, request, part)
-        part.replace(target)
+        _retrieve_resumable(request, target)
     return target
 
 
 def _fetch_orography(folder: Path) -> tuple[Array, Array, Array]:
     """ERA5 model orography (m) with its native latitude / longitude axes."""
     target = folder / "era5_orography.nc"
-    if not target.exists():
-        part = target.with_suffix(".nc.part")
-        _client().retrieve(DATASET, _request(["geopotential"], [2020], [1]), part)
-        part.replace(target)
+    _retrieve_resumable(_request(["geopotential"], [2020], [1]), target)
     with xr.open_dataset(target) as ds:
         z = np.asarray(ds["z"].to_numpy()[0], dtype="float64") / G0
         lat = ds["latitude"].to_numpy().astype("float64")
