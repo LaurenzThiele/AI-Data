@@ -44,47 +44,6 @@ table.cmp th { width: 14%; color: #555; font-weight: 600; }
 .stage { position: absolute; top: 0; left: 0; width: 1200px; height: 700px; transform-origin: 0 0; }
 .pstage { position: absolute; top: 0; left: 0; width: 390px; height: 760px; transform-origin: 0 0; }
 
-/* ======================= A: Survey sheet ======================= */
-.A { --room: #E8ECE9; --ink: #17242A; --sig: #C8331E; --muted: #58676C; --hair: #C3CCC8; --sea: #D3DDE0; --excl: #B7BEBB; --site: #17242A;
-  background: var(--room); color: var(--ink); font-family: 'Public Sans', sans-serif; }
-.A .disp { font-family: 'Barlow Condensed', sans-serif; font-weight: 600; letter-spacing: -0.005em; }
-.A .stage { display: grid; grid-template-columns: 330px 1fr; background: var(--room); }
-.A .side { padding: 28px 28px 0; border-right: 1px solid var(--hair); display: flex; flex-direction: column; }
-.A .side h2 { font: 600 52px/0.92 'Barlow Condensed', sans-serif; margin: 0 0 14px; letter-spacing: -0.01em; }
-.A .side p.lede { font-size: 14px; color: var(--muted); margin: 0 0 22px; line-height: 1.45; }
-.A .grp { margin-bottom: 20px; }
-.A .grp h3 { font: 600 17px/1 'Barlow Condensed', sans-serif; margin: 0 0 8px; }
-.A .seg { display: flex; border: 1px solid var(--ink); border-radius: 3px; overflow: hidden; font-size: 12.5px; }
-.A .seg span { flex: 1; padding: 6px 4px; text-align: center; border-right: 1px solid var(--ink); }
-.A .seg span:last-child { border-right: 0; }
-.A .seg .on { background: var(--ink); color: var(--room); }
-.A .w { display: grid; grid-template-columns: 112px 1fr 18px; align-items: center; gap: 10px; font-size: 13px; margin: 5px 0; }
-.A .w .t { height: 2px; background: var(--hair); position: relative; }
-.A .w .t::after { content: ''; position: absolute; left: var(--v); top: -6px; width: 2px; height: 14px; background: var(--ink); }
-.A .w b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
-.A .gaz { font-size: 13px; }
-.A .gaz div { display: grid; grid-template-columns: 1fr auto; padding: 5px 0; border-bottom: 1px solid var(--hair); }
-.A .gaz small { color: var(--muted); grid-column: 1; font-size: 11.5px; }
-.A .gaz em { font-style: normal; grid-row: 1 / span 2; grid-column: 2; align-self: center; font-variant-numeric: tabular-nums; }
-.A .mapbox { position: relative; margin: 22px 22px 22px 34px; }
-.A .neat { position: absolute; inset: 0; border: 1px solid var(--ink); }
-.A .neat::before { content: ''; position: absolute; inset: -7px; border: 1px solid var(--ink); }
-.A .tick { position: absolute; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.A .cart { position: absolute; right: 22px; bottom: 22px; background: var(--room); border: 1px solid var(--ink); width: 250px; font-size: 11.5px; }
-.A .cart div { padding: 6px 10px; border-bottom: 1px solid var(--hair); display: flex; justify-content: space-between; gap: 8px; }
-.A .cart div:last-child { border: 0; }
-.A .cart .ttl { font: 600 18px/1 'Barlow Condensed', sans-serif; border-bottom: 1px solid var(--ink); }
-.A .vbar { height: 8px; background: linear-gradient(90deg,#440154,#3e4a89,#26828e,#35b779,#b4de2c,#fde725); margin: 0 10px 8px; }
-.A .pin { position: absolute; width: 22px; height: 22px; border: 2px solid var(--sig); transform: translate(-50%,-50%) rotate(30deg); clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); background: var(--sig); }
-.A .pinlabel { position: absolute; background: var(--room); border: 1px solid var(--ink); padding: 3px 7px; font-size: 12px; white-space: nowrap; }
-.A .btn { display: inline-block; background: var(--sig); color: #fff; padding: 9px 14px; border-radius: 3px; font-size: 13px; font-weight: 600; }
-.A .sheet { background: var(--room); border: 1px solid var(--ink); padding: 22px 26px; display: grid; grid-template-columns: 220px 1fr; gap: 28px; }
-.A .big { font: 600 96px/0.85 'Barlow Condensed', sans-serif; }
-.A .facts div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--hair); padding: 5px 0; font-size: 13.5px; }
-.A .bars div { display: grid; grid-template-columns: 130px 1fr 36px; gap: 10px; align-items: center; font-size: 13px; margin: 4px 0; }
-.A .bars i { height: 8px; background: var(--ink); display: block; width: var(--v); }
-.A .bars b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
-
 /* ======================= B: Control room ======================= */
 .B { --room: #2C3134; --surf: #363C40; --raise: #41484D; --ink: #E3E5E2; --muted: #A2A9AC; --sig: #F2B33D; --hair: #4A5257; --sea: #262A2D; --excl: #4B5155; --site: #F4F5F2;
   background: var(--room); color: var(--ink); font-family: 'Atkinson Hyperlegible', sans-serif; }
@@ -119,6 +78,46 @@ table.cmp th { width: 14%; color: #555; font-weight: 600; }
 .B .bars i { height: 10px; background: #7d878c; display: block; width: var(--v); border-radius: 2px; }
 .B .bars .lo i { background: var(--sig); }
 .B .bars b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+
+
+/* ======================= D: Control room, dossier styling ======================= */
+.D { --room: #FFFFFF; --stone: #E6E3DD; --raise: #D9D5CD; --ink: #121417; --muted: #62666B; --sig: #FFC20E; --hair: #CFCBC3; --sea: #EEF0F0; --excl: #CFCCC6; --site: #121417;
+  background: var(--room); color: var(--ink); font-family: 'Archivo', sans-serif; font-stretch: 100%; }
+.D .disp { font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; letter-spacing: -0.02em; }
+.D .stage { background: var(--room); }
+.D .stage svg.map { height: 470px; }
+.D .scrim { position: absolute; left: 0; right: 0; top: 0; height: 250px; background: linear-gradient(180deg, rgba(255,255,255,.95) 0%, rgba(255,255,255,.85) 55%, rgba(255,255,255,0) 100%); }
+.D .readout { position: absolute; left: 28px; top: 22px; }
+.D .readout .n { font: 800 108px/0.86 'Archivo', sans-serif; font-stretch: 125%; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.D .readout .p { font-weight: 600; font-size: 18px; margin-top: 10px; }
+.D .readout .q { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+.D .title { position: absolute; right: 28px; top: 24px; text-align: right; }
+.D .title h2 { font: 800 21px/1.05 'Archivo', sans-serif; font-stretch: 125%; letter-spacing: -0.02em; margin: 0; }
+.D .title p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.D .console { position: absolute; left: 0; right: 0; bottom: 0; height: 230px; background: var(--stone); display: grid; grid-template-columns: 240px 1fr 330px; }
+.D .console > div { padding: 18px 22px; border-right: 1px solid var(--hair); }
+.D .console > div:last-child { border: 0; padding-right: 0; }
+.D .pstage .console > div:last-child { padding-right: 22px; }
+.D .pstage .rk { padding-right: 0; }
+.D .console h3 { font: 700 13px/1 'Archivo', sans-serif; margin: 0 0 12px; }
+.D .preset { display: block; padding: 7px 10px; border-radius: 4px; font-size: 14px; margin-bottom: 4px; }
+.D .preset.on { background: var(--ink); color: #fff; }
+.D .faders { display: grid; grid-template-columns: repeat(9, 1fr); gap: 10px; height: 160px; }
+.D .fader { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 8px; font-size: 11.5px; text-align: center; line-height: 1.2; }
+.D .fader .slot { width: 4px; background: var(--hair); border-radius: 2px; position: relative; height: 112px; }
+.D .fader .slot::after { content: ''; position: absolute; left: -9px; bottom: var(--v); width: 22px; height: 10px; border-radius: 2px; background: var(--ink); }
+.D .rk { display: grid; grid-template-columns: 50px 1fr auto; align-items: center; padding: 6px 22px 6px 0; border-top: 1px solid var(--hair); }
+.D .rk .num { font: 800 28px/1 'Archivo', sans-serif; font-stretch: 125%; letter-spacing: -0.03em; }
+.D .rk .nm { font-weight: 600; font-size: 14px; }
+.D .rk small { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 6px; }
+.D .rk .sc { font-variant-numeric: tabular-nums; font-size: 13.5px; }
+.D .rk.first { background: var(--sig); margin-left: -22px; padding-left: 22px; border: 0; }
+.D .btn { display: inline-block; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 4px; font-weight: 600; font-size: 14px; }
+.D .panel { background: var(--stone); border-radius: 6px; padding: 24px; display: grid; grid-template-columns: 260px 1fr; gap: 32px; }
+.D .bars div { display: grid; grid-template-columns: 140px 1fr 40px; gap: 10px; align-items: center; font-size: 14px; padding: 3px 6px; border-radius: 3px; }
+.D .bars i { height: 10px; background: var(--ink); display: block; width: var(--v); }
+.D .bars .lo { background: var(--sig); }
+.D .bars b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ======================= C: Site dossier ======================= */
 .C { --room: #FFFFFF; --stone: #E6E3DD; --ink: #121417; --muted: #62666B; --sig: #FFC20E; --hair: #DAD7D1; --sea: #EEF0F0; --excl: #CFCCC6; --site: #121417;
@@ -155,8 +154,8 @@ table.cmp th { width: 14%; color: #555; font-weight: 600; }
 .C .table tr.hl td { background: var(--sig); }
 @media (max-width: 900px) {
   .heroes, .spec, .notes { grid-template-columns: 1fr; }
-  .A .sheet, .B .panel { grid-template-columns: 1fr; }
-  .A .bars div, .B .bars div { grid-template-columns: 110px 1fr 36px; }
+  .B .panel, .D .panel { grid-template-columns: 1fr; }
+  .B .bars div, .D .bars div { grid-template-columns: 110px 1fr 36px; }
   .cmpwrap { overflow-x: auto; }
   .pal { height: auto; flex-wrap: wrap; } .pal div { min-height: 90px; flex-basis: 100% !important; }
 }
@@ -167,97 +166,10 @@ table.cmp th { width: 14%; color: #555; font-weight: 600; }
 
 <header class="board-head">
   <h1>Mood boards: AI Data Centre Siting Index</h1>
-  <p>Three directions for the web app. Each starts from a different idea about the project and uses the real numbers and the real map: northern Europe, balanced weights, from the current scores (v1.0; the v1.1 rebuild will move them a little).</p>
+  <p>Directions for the web app (A was replaced by D, a mix of B and C). Each starts from a different idea about the project and uses the real numbers and the real map: northern Europe, balanced weights, from the current scores (v1.0; the v1.1 rebuild will move them a little).</p>
   <p>The hexagon colours stay viridis in every direction, because the analysis depends on them reading honestly. What changes is everything around the data.</p>
   <div class="words"><span>measured</span><span>cartographic</span><span>candid</span><span>engineered</span><span>cool-headed</span><span>legible</span></div>
 </header>
-
-<!-- ============================ A ============================ -->
-<section class="dir A">
- <div class="wrap">
-  <div class="label">Direction A</div>
-  <h2 class="disp" style="font-size:72px;line-height:.9;margin:0">Survey sheet</h2>
-  <p class="idea">A printed planning-atlas sheet: the map is the page, and the controls are its margin legend.</p>
-  <div class="kw"><span>neatline</span><span>legend</span><span>gazetteer</span><span>transmission red</span><span>condensed lettering</span></div>
-
-  <div class="label">Palette</div>
-  <div class="pal">
-   <div style="flex:60;background:#E8ECE9;color:#17242A;border:1px solid #C3CCC8"><b>Sheet grey #E8ECE9</b>Room: page and margins. The cool grey-green of survey-sheet margins, not cream.</div>
-   <div style="flex:30;background:#17242A;color:#E8ECE9"><b>Survey ink #17242A</b>Voice: type, neatline, selected chips.</div>
-   <div style="flex:10;background:#C8331E;color:#fff"><b>Transmission red #C8331E</b>Signal: the selected site and one action. The red of power lines on topographic maps.</div>
-  </div>
-  <div class="neutrals"><span><i style="background:#58676C"></i>muted text #58676C</span><span><i style="background:#C3CCC8"></i>hairline #C3CCC8</span><span><i style="background:#D3DDE0"></i>sea #D3DDE0</span><span><i style="background:#B7BEBB"></i>excluded #B7BEBB</span></div>
-
-  <div class="label">Type</div>
-  <div class="spec">
-   <div><div class="disp" style="font-size:84px;line-height:.9">Where on Earth should the next AI data centre go?</div><div class="fontname">Barlow Condensed 600: engineering and road-sign lettering, so long place names fit at large sizes.</div></div>
-   <div><p style="font-size:16px;margin:0">AI training clusters consume hundreds of megawatts. They need cheap, clean, reliable power, cooling, water, fibre, staff, and a place that won't shake, flood or expropriate them. These criteria pull against each other.</p><div class="fontname">Public Sans: the US government's open typeface, plain and public-service.</div></div>
-  </div>
-
-  <div class="label">Rendered first screen (desktop 1200 px, phone 390 px)</div>
-  <div class="heroes">
-   <div class="frame" data-w="1200"><div class="stage">
-    <div class="side">
-     <h2>Where should the next AI data centre go?</h2>
-     <p class="lede">81,723 hexagons of land, scored on 17 open indicators. Move a weight and the map redraws.</p>
-     <div class="grp"><h3>Preset</h3><div class="seg"><span class="on">Balanced</span><span>Green</span><span>Latency</span><span>Risk</span><span>Cool</span></div></div>
-     <div class="grp"><h3>Weights</h3>
-      <div class="w">Cool climate<span class="t" style="--v:20%"></span><b>1</b></div>
-      <div class="w">Renewables<span class="t" style="--v:20%"></span><b>1</b></div>
-      <div class="w">Grid carbon<span class="t" style="--v:20%"></span><b>1</b></div>
-      <div class="w">Grid access<span class="t" style="--v:20%"></span><b>1</b></div>
-      <div class="w">Water<span class="t" style="--v:20%"></span><b>1</b></div>
-      <div class="w" style="opacity:.5">+ 4 more</div>
-     </div>
-     <div class="grp gaz"><h3>Gazetteer: best hexagons</h3>
-      <div>Odense<small>Sjaælland, Denmark · 55.5° N 11.5° E</small><em>0.812</em></div>
-      <div>Vejle<small>Syddanmark, Denmark · 55.7° N 9.5° E</small><em>0.809</em></div>
-      <div>Malmö<small>Skåne, Sweden · 55.3° N 12.8° E</small><em>0.807</em></div>
-     </div>
-    </div>
-    <div class="mapbox">
-     <svg class="map" viewBox="0 0 1000 720" preserveAspectRatio="xMidYMid slice"><use href="#hexmap" x="0" y="0" width="1000" height="720"/><polygon points="542.1,379.5 528.3,387.5 514.4,379.5 514.4,363.5 528.3,355.5 542.1,363.5" fill="#C8331E"/><g font-family="Public Sans" font-size="15"><rect x="552" y="338" width="118" height="26" fill="#E8ECE9" stroke="#17242A"/><text x="560" y="356" fill="#17242A">Odense, 0.812</text></g></svg>
-     <div class="neat"></div>
-     <span class="tick" style="top:-24px;left:2%">10° W</span><span class="tick" style="top:-24px;left:48%">10° E</span><span class="tick" style="top:-24px;left:94%">30° E</span>
-     <span class="tick" style="left:-32px;top:32%">60° N</span><span class="tick" style="left:-32px;top:76%">50° N</span>
-     <div class="cart">
-      <div class="ttl"><span>Balanced weights</span><span>v1.1</span></div>
-      <div><span>Suitability, low to high</span><span>0.32 to 0.75</span></div>
-      <div class="vbar" style="padding:0;border:0"></div>
-      <div><span>● existing AI compute site</span><span>Epoch AI</span></div>
-      <div><span>Grid H3 res 4 · 1,770 km²</span><span>17 indicators</span></div>
-     </div>
-    </div>
-   </div></div>
-   <div class="phone"><div class="pstage" style="background:var(--room)">
-    <div style="position:absolute;left:0;right:0;top:0;height:420px;overflow:hidden"><svg class="map" viewBox="250 120 520 560" preserveAspectRatio="xMidYMid slice"><use href="#hexmap" x="0" y="0" width="1000" height="720"/><polygon points="542.1,379.5 528.3,387.5 514.4,379.5 514.4,363.5 528.3,355.5 542.1,363.5" fill="#C8331E"/><g font-family="Public Sans" font-size="15"><rect x="552" y="338" width="118" height="26" fill="#E8ECE9" stroke="#17242A"/><text x="560" y="356" fill="#17242A">Odense, 0.812</text></g></svg><div class="neat" style="position:absolute;inset:10px;border:1px solid var(--ink)"></div></div>
-    <div style="position:absolute;top:420px;left:0;right:0;bottom:0;padding:18px 20px;border-top:1px solid var(--ink)">
-     <div class="disp" style="font-size:34px;line-height:.92">Where should the next AI data centre go?</div>
-     <div class="seg" style="margin-top:14px"><span class="on">Balanced</span><span>Green</span><span>Latency</span><span>Risk</span></div>
-     <div class="gaz" style="margin-top:12px"><div>Odense<small>Denmark</small><em>0.812</em></div><div>Vejle<small>Denmark</small><em>0.809</em></div></div>
-    </div>
-   </div></div>
-  </div>
-
-  <div class="label">Same language beyond the first screen: the detail panel as a site sheet</div>
-  <div class="sheet">
-   <div><div style="font-size:13px;color:var(--muted)">Hexagon 841f04bffffffff</div><div class="big">0.812</div><div style="font-size:14px;margin-top:6px">Rank 1 of 72,458 scored hexagons. In the top 5 % under 99 % of random weightings.</div><div style="margin-top:16px"><span class="btn">Zoom to this hexagon</span></div></div>
-   <div>
-    <div class="disp" style="font-size:40px;line-height:1">Near Odense</div><div style="color:var(--muted);font-size:14px;margin-bottom:12px">Sjaælland, Denmark, 55.47° N 11.48° E</div>
-    <div class="bars">
-     <div>Grid access<i style="--v:99%"></i><b>0.99</b></div><div>Connectivity<i style="--v:95%"></i><b>0.95</b></div><div>Workforce &amp; market<i style="--v:90%"></i><b>0.90</b></div><div>Grid carbon<i style="--v:87%"></i><b>0.87</b></div><div>Cool climate<i style="--v:77%"></i><b>0.77</b></div><div>Renewables<i style="--v:50%"></i><b>0.50</b></div>
-    </div>
-   </div>
-  </div>
-
-  <div class="label">Imagery, motion, risk</div>
-  <div class="notes">
-   <div><h4>Imagery and texture</h4><p>No photos. The map is the picture. One texture: the double neatline with degree ticks around the map, as on a printed sheet. Pale sea, no glow.</p></div>
-   <div><h4>Motion</h4><p>Quiet. Hexagons cross-fade when weights change; nothing else moves.</p></div>
-   <div><h4>Risk</h4><p>Could read as a government form, and the neatline and ticks add chrome that must collapse cleanly on a phone.</p></div>
-  </div>
- </div>
-</section>
 
 <!-- ============================ B ============================ -->
 <section class="dir B">
@@ -395,18 +307,88 @@ table.cmp th { width: 14%; color: #555; font-weight: 600; }
  </div>
 </section>
 
+<!-- ============================ D ============================ -->
+<section class="dir D">
+ <div class="wrap">
+  <div class="label">Direction D: a mix of B and C</div>
+  <h2 class="disp" style="font-size:64px;line-height:.95;margin:0">Control room, in daylight</h2>
+  <p class="idea">B's operator console (full-width map, one big readout, a bottom console of faders) dressed in C's dossier styling: white and concrete, wide black type, hazard yellow only where you should look.</p>
+  <div class="kw"><span>operator console</span><span>one readout</span><span>faders</span><span>big rank numbers</span><span>high-voltage yellow</span></div>
+
+  <div class="label">Palette (C's)</div>
+  <div class="pal">
+   <div style="flex:60;background:#FFFFFF;color:#121417;border:1px solid #DAD7D1"><b>Paper white #FFFFFF</b>Room: around the map and behind the readout.</div>
+   <div style="flex:30;background:#E6E3DD;color:#121417"><b>Concrete #E6E3DD</b>Voice surface: the console, from poured concrete and substation gravel.</div>
+   <div style="flex:10;background:#FFC20E;color:#121417"><b>Hazard yellow #FFC20E</b>Signal: the selected hexagon, the top-ranked place, the weakest theme. Always behind black.</div>
+  </div>
+  <div class="neutrals"><span><i style="background:#121417"></i>ink #121417</span><span><i style="background:#62666B"></i>muted #62666B</span><span><i style="background:#CFCBC3"></i>hairline #CFCBC3</span><span><i style="background:#EEF0F0"></i>sea #EEF0F0</span></div>
+
+  <div class="label">Type (C's)</div>
+  <div class="spec">
+   <div><div class="disp" style="font-size:96px;line-height:.88">0.812</div><div class="disp" style="font-size:30px;line-height:1.1">near Odense, Denmark</div><div class="fontname">Archivo Expanded 800 for the readout, rank numbers and headings.</div></div>
+   <div><p style="font-size:16px;margin:0">AI training clusters consume hundreds of megawatts. They need cheap, clean, reliable power, cooling, water, fibre, staff, and a place that won't shake, flood or expropriate them. These criteria pull against each other.</p><div class="fontname">Archivo at normal width for everything else.</div></div>
+  </div>
+
+  <div class="label">Rendered first screen (desktop 1200 px, phone 390 px)</div>
+  <div class="heroes">
+   <div class="frame"><div class="stage">
+    <svg class="map" viewBox="0 120 1000 470" preserveAspectRatio="xMidYMid slice"><use href="#hexmap" x="0" y="0" width="1000" height="720"/><polygon points="543.0,380.0 528.3,388.5 513.6,380.0 513.6,363.0 528.3,354.5 543.0,363.0" fill="#FFC20E" stroke="#121417" stroke-width="2.5"/></svg>
+    <div class="scrim"></div>
+    <div class="readout"><div class="n">0.812</div><div class="p">near Odense, Denmark</div><div class="q">best hexagon of 72,458 scored, balanced weights</div></div>
+    <div class="title"><h2>AI Data Centre<br>Siting Index</h2><p>81,723 hexagons, 17 indicators</p></div>
+    <div class="console">
+     <div><h3>Preset</h3><span class="preset on">Balanced</span><span class="preset">Green &amp; cheap energy</span><span class="preset">Low latency</span><span class="preset">Low risk</span></div>
+     <div><h3>Weights</h3><div class="faders"><div class="fader"><span class="slot" style="--v:20%"></span>Cool climate</div><div class="fader"><span class="slot" style="--v:20%"></span>Renew&shy;ables</div><div class="fader"><span class="slot" style="--v:20%"></span>Grid carbon</div><div class="fader"><span class="slot" style="--v:20%"></span>Grid access</div><div class="fader"><span class="slot" style="--v:20%"></span>Water</div><div class="fader"><span class="slot" style="--v:20%"></span>Hazards</div><div class="fader"><span class="slot" style="--v:20%"></span>Connec&shy;tivity</div><div class="fader"><span class="slot" style="--v:20%"></span>Workforce</div><div class="fader"><span class="slot" style="--v:20%"></span>Stability</div></div></div>
+     <div><h3>Best hexagons</h3>
+      <div class="rk first"><span class="num">01</span><span class="nm">Odense<small>Denmark</small></span><span class="sc">0.812</span></div>
+      <div class="rk"><span class="num">02</span><span class="nm">Vejle<small>Denmark</small></span><span class="sc">0.809</span></div>
+      <div class="rk"><span class="num">03</span><span class="nm">Malmö<small>Sweden</small></span><span class="sc">0.807</span></div>
+      <div class="rk"><span class="num">04</span><span class="nm">Dublin<small>Ireland</small></span><span class="sc">0.803</span></div>
+     </div>
+    </div>
+   </div></div>
+   <div class="phone"><div class="pstage" style="background:var(--room)">
+    <svg class="map" viewBox="280 120 480 500" preserveAspectRatio="xMidYMid slice" style="height:470px"><use href="#hexmap" x="0" y="0" width="1000" height="720"/><polygon points="543.0,380.0 528.3,388.5 513.6,380.0 513.6,363.0 528.3,354.5 543.0,363.0" fill="#FFC20E" stroke="#121417" stroke-width="2.5"/></svg>
+    <div class="scrim" style="height:170px"></div>
+    <div class="readout" style="left:18px;top:16px"><div class="n" style="font-size:62px">0.812</div><div class="p" style="font-size:15px">near Odense, Denmark</div></div>
+    <div class="console" style="height:290px;grid-template-columns:1fr;">
+     <div style="border:0;padding-right:22px"><h3>Preset</h3><span class="preset on">Balanced</span><span class="preset">Green &amp; cheap energy</span><h3 style="margin-top:14px">Best hexagons</h3>
+      <div class="rk first"><span class="num">01</span><span class="nm">Odense<small>Denmark</small></span><span class="sc">0.812</span></div>
+      <div class="rk"><span class="num">02</span><span class="nm">Vejle<small>Denmark</small></span><span class="sc">0.809</span></div>
+     </div>
+    </div>
+   </div></div>
+  </div>
+
+  <div class="label">Same language beyond the first screen: why this place</div>
+  <div class="panel">
+   <div><div class="disp" style="font-size:88px;line-height:.86">01</div><div style="font-size:15px;margin-top:8px">of 72,458 scored hexagons. Stays in the global top 5 % under 99 % of 2,000 random weightings.</div><div style="margin-top:18px"><span class="btn">Zoom to this hexagon</span></div></div>
+   <div><div style="color:var(--muted);font-size:13.5px;margin-bottom:6px">Theme scores, 0 to 1. Yellow marks the weakest theme.</div><div class="bars">
+    <div>Grid access<i style="--v:99%"></i><b>0.99</b></div><div>Connectivity<i style="--v:95%"></i><b>0.95</b></div><div>Workforce &amp; market<i style="--v:90%"></i><b>0.90</b></div><div>Grid carbon<i style="--v:87%"></i><b>0.87</b></div><div>Cool climate<i style="--v:77%"></i><b>0.77</b></div><div class="lo">Renewables<i style="--v:50%"></i><b>0.50</b></div>
+   </div></div>
+  </div>
+
+  <div class="label">Imagery, motion, risk</div>
+  <div class="notes">
+   <div><h4>Imagery and texture</h4><p>No photos. The concrete console is the only surface colour; the map sits on white with a pale sea.</p></div>
+   <div><h4>Motion</h4><p>B's moment: on a preset change the faders slide to their new positions while the map recolours and the readout updates. Off under reduced motion.</p></div>
+   <div><h4>Risk</h4><p>Bright viridis yellow and hazard yellow sit close; the selected hexagon needs its black outline to stand out. The console still takes 230 px from the map.</p></div>
+  </div>
+ </div>
+</section>
+
 <footer class="board-foot">
  <h2 style="margin-top:0">Side by side</h2>
  <div class="cmpwrap"><table class="cmp">
-  <tr><th></th><th>A: Survey sheet</th><th>B: Control room</th><th>C: Site dossier</th></tr>
-  <tr><th>Idea</th><td>The map is a printed sheet; controls are its legend</td><td>Operator console where only data gets colour</td><td>The shortlist leads; the map is evidence</td></tr>
-  <tr><th>Base</th><td>Light, cool grey-green</td><td>Mid-dark grey</td><td>White and concrete</td></tr>
-  <tr><th>Accent</th><td>Transmission red</td><td>Alarm amber</td><td>Hazard yellow behind black</td></tr>
-  <tr><th>Type</th><td>Barlow Condensed + Public Sans</td><td>Saira Extended + Atkinson Hyperlegible</td><td>Archivo Expanded + Archivo</td></tr>
-  <tr><th>Layout move</th><td>Neatline frame with degree ticks, cartouche legend, gazetteer list</td><td>Full-width map, one big readout, bottom console of faders</td><td>Three columns: shortlist, map, always-open dossier</td></tr>
-  <tr><th>Risk</th><td>Government-form dullness; frame chrome on phones</td><td>Console steals map height; crowded faders</td><td>Least room for the map; weights move to a drawer</td></tr>
+  <tr><th></th><th>B: Control room</th><th>C: Site dossier</th><th>D: B layout, C styling</th></tr>
+  <tr><th>Idea</th><td>Operator console where only data gets colour</td><td>The shortlist leads; the map is evidence</td><td>Console where only data gets colour, in daylight</td></tr>
+  <tr><th>Base</th><td>Mid-dark grey</td><td>White and concrete</td><td>White map margin, concrete console</td></tr>
+  <tr><th>Accent</th><td>Alarm amber</td><td>Hazard yellow behind black</td><td>Hazard yellow behind black</td></tr>
+  <tr><th>Type</th><td>Saira Extended + Atkinson Hyperlegible</td><td>Archivo Expanded + Archivo</td><td>Archivo Expanded + Archivo</td></tr>
+  <tr><th>Layout move</th><td>Full-width map, one big readout, bottom console of faders</td><td>Three columns: shortlist, map, always-open dossier</td><td>Full-width map, one big readout, bottom console with faders and ranked list</td></tr>
+  <tr><th>Risk</th><td>Console steals map height; crowded faders</td><td>Least room for the map; weights move to a drawer</td><td>Console height; two yellows close together</td></tr>
  </table></div>
- <p class="ask">Which direction should go forward? You can also combine parts, for example A's palette with C's shortlist.</p>
+ <p class="ask">Which direction should go forward: B, C or D?</p>
 </footer>
 <script>
 // Scale the 1200 px and 390 px stages to their frames.
