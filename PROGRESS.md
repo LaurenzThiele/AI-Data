@@ -27,6 +27,8 @@
 - tests cover grid + aggregation; QA figure per layer in `docs/figures/`; summary stats table
 
 ## Next step
+v1.1 (in progress): six data upgrades and the Epoch AI-site overlay are coded and pushed. Waiting on the ERA5 CDS download (background build_climatology, sequential 5-year blocks; do not touch the user's own CDS jobs). After it finishes: rebuild rasters (t_mean, cdd, wetbulb, wind_10m, aridity), then layers → score → validate → export → docs; then fill in the numbers in README findings and methodology (AUCs incl. the new ai_sites block, constraint shares, MC), refresh screenshots, and merge into main to deploy.
+
 Done: PR into main opened. Tag v1.0.0 exists locally only: the session proxy refuses tag pushes (403), so tag the merge commit on main. Also enable GitHub Pages (Source: GitHub Actions) after merge.
 
 ## Open issues
