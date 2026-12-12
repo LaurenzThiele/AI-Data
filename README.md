@@ -226,7 +226,8 @@ v1.1 added ERA5, Global Solar Atlas, JRC flood maps, Aqueduct, IBTrACS and gridf
 | Upgrade | Replaces | Why it wasn't used |
 |---|---|---|
 | [Global Wind Atlas](https://globalwindatlas.info) 100 m wind | ERA5 10 m wind | files sit behind a figshare bot check; a manually downloaded file could be added as a local source |
-| [PeeringDB](https://www.peeringdb.com) facilities and IXPs, [TeleGeography](https://www.submarinecablemap.com) cables | CDN PoPs, coast distance | not yet added; TeleGeography licence |
+| [PeeringDB](https://www.peeringdb.com) facilities and IXPs | CDN PoPs | declined: its acceptable use policy needs PeeringDB's prior permission to store or reproduce the data |
+| [TeleGeography](https://www.submarinecablemap.com) cables | coast distance | licence |
 | [GEM Global Seismic Hazard Map](https://www.globalquakemodel.org/gem) | smoothed catalogue shaking | non-commercial licence |
 | [GHSL](https://ghsl.jrc.ec.europa.eu) population grid | Natural Earth places | not yet added |
 | [WDPA](https://www.protectedplanet.net) protected areas | (missing) exclusion | licence-gated |
