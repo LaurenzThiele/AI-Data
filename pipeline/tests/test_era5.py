@@ -67,3 +67,33 @@ def test_missing_key_fails_loudly(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setenv("CDSAPI_RC", str(tmp_path / "missing.cdsapirc"))
     with pytest.raises(RuntimeError, match="CDSAPI_KEY"):
         era5._client()
+
+
+def test_retrieve_resumable_no_wait(tmp_path, monkeypatch):  # type: ignore[no-untyped-def]
+    """With wait=False a queued job raises Era5PendingError and keeps its job id."""
+    import pytest
+
+    from dcsite import era5
+
+    class Remote:
+        request_id = "job-1"
+        status = "accepted"
+        results_ready = False
+
+    class Client:
+        submitted = 0
+
+        def submit(self, *_a):  # type: ignore[no-untyped-def]
+            Client.submitted += 1
+            return Remote()
+
+        def get_remote(self, _id):  # type: ignore[no-untyped-def]
+            return Remote()
+
+    monkeypatch.setattr(era5, "_datastores_client", lambda: Client())
+    target = tmp_path / "block.nc"
+    for _ in range(2):
+        with pytest.raises(era5.Era5PendingError):
+            era5._retrieve_resumable({}, target, wait=False)
+    assert Client.submitted == 1
+    assert (tmp_path / "block.job").read_text() == "job-1"
