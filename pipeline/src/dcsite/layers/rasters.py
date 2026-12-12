@@ -140,17 +140,24 @@ class FieldCache:
         return self.get("relief", lambda: sources.read_etopo5()[0])
 
     def t_monthly(self) -> Array:
-        """Lapse-rate downscaled monthly temperature (°C), shape (12, lat, lon)."""
+        """Lapse-rate downscaled ERA5 monthly temperature (°C), shape (12, lat, lon)."""
 
         def _f() -> Array:
-            t, lat, lon = sources.read_era_t2m()
-            z = self.elevation()
-            # Model-scale orography ≈ ETOPO5 smoothed to the ERA-Interim spacing (~0.75°).
-            z_coarse = interp_to(block_mean(z, 9), MEDIUM_LAT_075, MEDIUM_LON_075, FINE)
-            t_fine = interp_to(t, lat, lon, FINE)
-            return physics.lapse_rate_adjust(t_fine, z[None], z_coarse[None])
+            t, lat, lon = sources.read_era5_climatology("t2m")
+            return physics.lapse_rate_adjust(
+                interp_to(t, lat, lon, FINE), self.elevation()[None], self.era5_orography()[None]
+            )
 
         return self.get("t_monthly", _f)
+
+    def era5_orography(self) -> Array:
+        """ERA5 model orography (m) interpolated to the fine grid, ocean clipped to 0."""
+
+        def _f() -> Array:
+            z, lat, lon = sources.read_era5_climatology("z")
+            return np.maximum(interp_to(z, lat, lon, FINE), 0.0)
+
+        return self.get("era5_orography", _f)
 
     def precip_monthly(self) -> Array:
         """GPCP monthly climatology (mm/day) on the fine grid."""
@@ -160,10 +167,6 @@ class FieldCache:
             return np.maximum(interp_to(p, lat, lon, FINE), 0.0)
 
         return self.get("precip_monthly", _f)
-
-
-MEDIUM_LAT_075 = -90.0 + (np.arange(240) + 0.5) * 0.75
-MEDIUM_LON_075 = -180.0 + (np.arange(480) + 0.5) * 0.75
 
 
 # ---------------------------------------------------------------------- producers
@@ -187,10 +190,30 @@ def produce_aridity(cache: FieldCache) -> tuple[Array, TargetGrid]:
     return np.clip(ai, 0.0, 5.0), FINE
 
 
-def produce_wind_850(cache: FieldCache) -> tuple[Array, TargetGrid]:
-    """850 hPa mean wind speed (m/s)."""
-    w, lat, lon = sources.read_era_wind850()
-    return interp_to(w, lat, lon, FINE), FINE
+def produce_wetbulb(cache: FieldCache) -> tuple[Array, TargetGrid]:
+    """Wet-bulb temperature of the warmest month (°C), the limit for evaporative cooling.
+
+    Relative humidity comes from ERA5 monthly T and dew point at native resolution and is
+    interpolated to 5′; the wet bulb then uses the downscaled temperature (Stull 2011).
+    Temperatures are clipped to the fit's −20…50 °C range; below −20 °C the exact value
+    does not matter for ranking.
+    """
+    t, lat, lon = sources.read_era5_climatology("t2m")
+    td, _, _ = sources.read_era5_climatology("d2m")
+    rh_native = physics.relative_humidity(t, td)
+    t_fine = cache.t_monthly()
+    warmest = np.full(t_fine.shape[1:], -np.inf)
+    for month in range(12):
+        rh = np.clip(interp_to(rh_native[month], lat, lon, FINE), 0.0, 100.0)
+        tw = physics.wet_bulb_stull(np.clip(t_fine[month], -20.0, 50.0), rh)
+        np.maximum(warmest, tw, out=warmest)
+    return warmest, FINE
+
+
+def produce_wind_10m(cache: FieldCache) -> tuple[Array, TargetGrid]:
+    """ERA5 1991–2020 mean 10 m wind speed (m/s)."""
+    w, lat, lon = sources.read_era5_climatology("si10")
+    return interp_to(w.mean(axis=0), lat, lon, FINE), FINE
 
 
 def produce_solar_ghi(cache: FieldCache) -> tuple[Array, TargetGrid]:
@@ -327,7 +350,8 @@ PRODUCERS: dict[str, Callable[[FieldCache], tuple[Array, TargetGrid]]] = {
     "t_mean": produce_t_mean,
     "cdd": produce_cdd,
     "aridity": produce_aridity,
-    "wind_850": produce_wind_850,
+    "wind_10m": produce_wind_10m,
+    "wetbulb": produce_wetbulb,
     "solar_ghi": produce_solar_ghi,
     "seismic": produce_seismic,
     "flood": produce_flood,

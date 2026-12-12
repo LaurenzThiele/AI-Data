@@ -24,16 +24,17 @@ into 5° tiles (`tile_polygons`). The union is unchanged, and the grid build dro
 
 ## 2. Indicators
 
-Fourteen indicators in nine themes. Every source, licence, resolution and direction lives in
+Fifteen indicators in nine themes. Every source, licence, resolution and direction lives in
 `config/layers.yaml`. The tables in [`data-sources.md`](data-sources.md) are generated from it,
 and [`indicator_summary.md`](indicator_summary.md) gives the distributions.
 
 | Theme | Indicator | Direction | How it is built |
 |---|---|---|---|
-| Cool climate | Mean annual temperature | ↓ | ERA-Interim monthly T2M → bilinear to 5′ → lapse-rate downscaling (6.5 K/km) against ETOPO5, using ETOPO5 smoothed to 0.75° as model orography |
+| Cool climate | Mean annual temperature | ↓ | ERA5 1991–2020 monthly T2M (0.25°) → bilinear to 5′ → lapse-rate downscaling (6.5 K/km) from ERA5 model orography to ETOPO5 |
 | | Cooling degree days (18 °C) | ↓ | Σ max(0, T_month − 18) × days, from downscaled monthly T |
+| | Warmest-month wet-bulb temperature | ↓ | Stull (2011) wet bulb from downscaled T and ERA5 relative humidity (Magnus, from the 2 m dew point); maximum over the 12 climatological months |
 | Renewable resource | Solar (all-sky GHI estimate) | ↑ | pvlib Ineichen–Perez clear-sky GHI (Linke turbidity climatology, altitude), hourly on mid-month days, × precipitation-based cloud transmittance |
-| | Wind (850 hPa speed) | ↑ | ERA-Interim Jan/Jul monthly-mean wind speed at 850 hPa |
+| | Wind (10 m speed) | ↑ | ERA5 1991–2020 mean 10 m wind speed (mean of hourly speeds, 0.25°) |
 | Grid carbon | Carbon intensity of electricity | ↓ | Ember (via OWID), latest year per country; dependent territories inherit the sovereign state |
 | Grid access | Distance to nearest settlement | ↓ | Great-circle distance (BallTree, haversine) to Natural Earth populated places |
 | Water availability | Aridity index P/PET | ↑ | GPCP 1979–2010 precipitation / Thornthwaite PET (Willmott extension above 26.5 °C) |
@@ -151,13 +152,14 @@ who want to avoid this can zero one of the two themes in the app.
 - **Restricted data access.** The build environment could reach only package registries and
   GitHub-hosted files. Several indicators therefore use the best reachable proxy instead of the
   reference dataset (Global Solar Atlas, Global Wind Atlas, GEM, JRC, Aqueduct, gridfinder,
-  PeeringDB, TeleGeography, GHSL, WDPA). See `DECISIONS.md` and the README's *Optional upgrades*.
+  PeeringDB, TeleGeography, GHSL, WDPA). Climate inputs use ERA5 1991–2020 via the CDS API. See `DECISIONS.md` and the README's *Optional upgrades*.
 - **Solar** uses a precipitation-based cloud heuristic. It underestimates cloudiness in
   mid-latitude stratiform regimes, so it overrates NW Europe somewhat relative to PVOUT.
-- **Wind** at 850 hPa from Jan/Jul monthly means misses terrain-driven local resource and
-  understates speed (vector averaging).
-- **Temperature** is one year (2005) of ERA-Interim, not a 30-year normal (≈ ±0.5 °C noise).
-  No humidity or wet-bulb indicator was reachable, so humid heat is under-penalised.
+- **Wind** is ERA5 10 m mean speed at 0.25°. It ranks regions well but misses ridge- and
+  gap-scale resource and is not a hub-height power density (Global Wind Atlas would be).
+- **Wet bulb** uses monthly means: Stull's fit applied to mean T and mean RH is not the mean
+  of hourly wet bulbs, and it ignores pressure (altitude). It ranks humid heat correctly but
+  underestimates design-day extremes.
 - **Seismic**: a 52-year catalogue without depth over-counts deep-focus events (e.g. Hindu Kush,
   Fiji) and misses long-recurrence faults. It is not a PSHA.
 - **Flood** is a geomorphological heuristic at 5′ (~9 km), not a hydrodynamic model. Small rivers

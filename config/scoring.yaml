@@ -7,7 +7,7 @@
 normalization: percentile   # percentile | minmax
 
 themes:
-  cooling:      {label: "Cool climate",        indicators: [t_mean, cdd]}
+  cooling:      {label: "Cool climate",        indicators: [t_mean, cdd, wetbulb]}
   energy:       {label: "Renewable resource",  indicators: [solar, wind]}
   carbon:       {label: "Grid carbon",         indicators: [carbon]}
   grid:         {label: "Grid access",         indicators: [dist_settlement]}

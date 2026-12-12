@@ -34,6 +34,9 @@ jobs:
           key: raw-${{ hashFiles('config/layers.yaml', 'config/checksums.yaml') }}
       - name: Run pipeline
         run: make pipeline
+        env:
+          # Only used when the raw cache is cold (ERA5 climatology is rebuilt from the CDS API).
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

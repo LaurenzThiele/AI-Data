@@ -71,24 +71,14 @@ sources:
     resolution: "1:10,000,000 vector"
     year: "v5.1"
     homepage: https://www.naturalearthdata.com/
-  era_interim_t2m:
-    name: ERA-Interim monthly mean 2 m air temperature (2005)
-    provider: ECMWF, redistributed in NCAR geocat-datafiles
-    url: https://raw.githubusercontent.com/NCAR/geocat-datafiles/main/netcdf_files/T2M_ERAINT_rectilinear_grid_2D.nc
-    licence: ECMWF ERA-Interim public dataset licence (attribution); repository Apache-2.0
-    resolution: "T255 Gaussian (~0.7°), monthly"
-    year: "2005"
-    homepage: https://github.com/NCAR/geocat-datafiles
-    substitute_for: ERA5-Land monthly (Copernicus CDS, login) / WorldClim 2.1 (host blocked)
-  era_interim_uvz:
-    name: ERA-Interim monthly mean wind (u, v) at 200/500/850 hPa, January and July
-    provider: ECMWF, redistributed in pydata/xarray-data
-    url: https://raw.githubusercontent.com/pydata/xarray-data/master/eraint_uvz.nc
-    licence: ECMWF ERA-Interim public dataset licence (attribution); repository Apache-2.0
-    resolution: "0.75°, Jan + Jul climatology"
-    year: "1979-2017 climatology"
-    homepage: https://github.com/pydata/xarray-data
-    substitute_for: Global Wind Atlas 100 m wind power density (host blocked)
+  era5_monthly:
+    name: ERA5 monthly averaged reanalysis on single levels, 1991–2020 climatology (2 m temperature, 2 m dew point, 10 m wind speed, orography)
+    provider: Copernicus Climate Change Service (C3S) / ECMWF, via the Climate Data Store API
+    url: cds://reanalysis-era5-single-levels-monthly-means/era5_1991_2020_monthly_clim.nc
+    licence: CC-BY 4.0 (free CDS account and API key; accept the licence on the dataset page)
+    resolution: "0.25° (~28 km), monthly, 30-year mean"
+    year: "1991–2020"
+    homepage: https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-monthly-means
   etopo5:
     name: ETOPO5 global relief (5 arc-minute)
     provider: NOAA NGDC, redistributed in NCAR geocat-datafiles
@@ -171,10 +161,10 @@ layers:
     direction: lower_is_better
     method: raster_zonal
     raster: t_mean
-    sources: [era_interim_t2m, etopo5]
+    sources: [era5_monthly, etopo5]
     description: >
-      ERA-Interim 2 m temperature (2005 monthly means) bilinearly interpolated to 5′ and
-      downscaled with a 6.5 K/km lapse rate against ETOPO5 relief.
+      ERA5 1991–2020 mean 2 m temperature, bilinearly interpolated from 0.25° to 5′ and
+      downscaled with a 6.5 K/km lapse rate from ERA5 model orography to ETOPO5 relief.
   - id: cdd
     name: Cooling degree days (base 18 °C)
     theme: cooling
@@ -182,8 +172,20 @@ layers:
     direction: lower_is_better
     method: raster_zonal
     raster: cdd
-    sources: [era_interim_t2m, etopo5]
+    sources: [era5_monthly, etopo5]
     description: Sum over months of max(0, T_month − 18 °C) × days in month, from downscaled T.
+  - id: wetbulb
+    name: Warmest-month wet-bulb temperature
+    theme: cooling
+    units: "°C"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: wetbulb
+    sources: [era5_monthly, etopo5]
+    description: >
+      Wet-bulb temperature of the warmest month (Stull 2011) from downscaled ERA5 1991–2020
+      temperature and relative humidity derived from the ERA5 dew point. It sets the limit
+      for evaporative and free cooling: humid heat costs more to reject than dry heat.
   # ---------------------------------------------------------------- renewable energy
   - id: solar
     name: Solar resource (all-sky GHI estimate)
@@ -197,16 +199,16 @@ layers:
       Annual clear-sky GHI (Ineichen–Perez model, Linke turbidity climatology, elevation)
       attenuated by a precipitation-based cloudiness factor. A heuristic proxy for PVOUT.
   - id: wind
-    name: Wind resource (850 hPa mean wind speed)
+    name: Wind resource (10 m mean wind speed)
     theme: energy
     units: "m/s"
     direction: higher_is_better
     method: raster_zonal
-    raster: wind_850
-    sources: [era_interim_uvz]
+    raster: wind_10m
+    sources: [era5_monthly]
     description: >
-      Mean of January and July monthly-mean wind speed at 850 hPa (~1.5 km). A large-scale
-      proxy for hub-height wind resource; it misses local terrain effects.
+      ERA5 1991–2020 mean 10 m wind speed (mean of hourly speeds). Hub-height resource is
+      higher, but the ranking is similar; 0.25° misses ridge- and gap-scale effects.
   # ---------------------------------------------------------------- grid carbon
   - id: carbon
     name: Electricity carbon intensity
@@ -237,7 +239,7 @@ layers:
     direction: higher_is_better
     method: raster_zonal
     raster: aridity
-    sources: [gpcp, era_interim_t2m, etopo5]
+    sources: [gpcp, era5_monthly, etopo5]
     description: >
       UNEP aridity index: annual precipitation (GPCP 1979–2010) divided by Thornthwaite
       potential evapotranspiration from downscaled monthly temperature.

@@ -31,7 +31,7 @@ log = logging.getLogger(__name__)
 
 ATTRIBUTION = [
     "Natural Earth (public domain)",
-    "ERA-Interim © ECMWF",
+    "Contains modified Copernicus Climate Change Service information (ERA5, 1991–2020), CC BY 4.0",
     "ETOPO5 (NOAA NGDC)",
     "GPCP v2.2 (NASA GSFC)",
     "USGS earthquake catalogue",

@@ -127,3 +127,32 @@ def haversine_km(lat1: ArrayLike, lon1: ArrayLike, lat2: ArrayLike, lon2: ArrayL
     dlmb = np.deg2rad(np.asarray(lon2, dtype="float64") - np.asarray(lon1, dtype="float64"))
     h = np.sin(dphi / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dlmb / 2) ** 2
     return 2 * EARTH_RADIUS_KM * np.arcsin(np.sqrt(np.clip(h, 0.0, 1.0)))
+
+
+def relative_humidity(t_c: ArrayLike, td_c: ArrayLike) -> Array:
+    """Relative humidity (%) from air and dew-point temperature (°C), Magnus formula.
+
+    Uses the Alduchov & Eskridge (1996) coefficients over water; clipped to [0, 100].
+    """
+    t = np.asarray(t_c, dtype="float64")
+    td = np.asarray(td_c, dtype="float64")
+    a, b = 17.625, 243.04
+    rh = 100.0 * np.exp(a * td / (b + td) - a * t / (b + t))
+    return np.clip(rh, 0.0, 100.0)
+
+
+def wet_bulb_stull(t_c: ArrayLike, rh_pct: ArrayLike) -> Array:
+    """Psychrometric wet-bulb temperature (°C) at sea-level pressure, Stull (2011).
+
+    Empirical fit valid for RH 5–99 % and T −20…50 °C, mean absolute error ≈ 0.3 °C. Inputs
+    outside the RH range are clipped to it so the fit never extrapolates.
+    """
+    t = np.asarray(t_c, dtype="float64")
+    rh = np.clip(np.asarray(rh_pct, dtype="float64"), 5.0, 99.0)
+    return (
+        t * np.arctan(0.151977 * np.sqrt(rh + 8.313659))
+        + np.arctan(t + rh)
+        - np.arctan(rh - 1.676331)
+        + 0.00391838 * rh**1.5 * np.arctan(0.023101 * rh)
+        - 4.686035
+    )

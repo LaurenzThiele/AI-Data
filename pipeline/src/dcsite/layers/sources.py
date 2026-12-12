@@ -44,25 +44,20 @@ def read_etopo5() -> Grid:
     return _to_standard(z, lat, lon)
 
 
-def read_era_t2m() -> Grid:
-    """ERA-Interim monthly 2 m temperature (°C), shape (12, lat, lon)."""
-    with xr.open_dataset(source_path("era_interim_t2m"), decode_times=False) as ds:
-        t = ds["T2M"].to_numpy().astype("float64") - 273.15
+def read_era5_climatology(variable: str) -> Grid:
+    """One variable of the ERA5 1991–2020 monthly climatology.
+
+    ``t2m`` / ``d2m`` (°C) and ``si10`` (m/s) have shape (12, lat, lon); ``z`` (model
+    orography, m) has shape (lat, lon).
+
+    The file written by :func:`dcsite.era5.build_climatology` is already on the standard
+    grid convention (lat ascending, lon in [-180, 180)).
+    """
+    with xr.open_dataset(source_path("era5_monthly")) as ds:
+        values = ds[variable].to_numpy().astype("float64")
         lat = ds["lat"].to_numpy().astype("float64")
         lon = ds["lon"].to_numpy().astype("float64")
-    return _to_standard(t, lat, lon)
-
-
-def read_era_wind850() -> Grid:
-    """Mean of January and July monthly-mean wind speed at 850 hPa (m/s)."""
-    with xr.open_dataset(source_path("era_interim_uvz")) as ds:
-        lvl = ds.sel(level=850)
-        u = lvl["u"].to_numpy().astype("float64")
-        v = lvl["v"].to_numpy().astype("float64")
-        speed = np.hypot(u, v).mean(axis=0)  # month axis first
-        lat = ds["latitude"].to_numpy().astype("float64")
-        lon = ds["longitude"].to_numpy().astype("float64")
-    return _to_standard(speed, lat, lon)
+    return values, lat, lon
 
 
 def read_gpcp_climatology() -> Grid:
