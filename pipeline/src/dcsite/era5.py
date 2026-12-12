@@ -1,8 +1,9 @@
 """ERA5 1991–2020 monthly climatology from the Copernicus Climate Data Store (CDS).
 
 The CDS serves monthly means per year; a 30-year request at 0.25° is ~1.9 GB. This module
-fetches one year per request, folds it into running monthly sums and deletes the yearly
-file, so peak disk use stays near 70 MB. The result is a single compact netCDF:
+fetches five years per request, one request at a time (the CDS rejects scripts that queue
+many jobs), folds each block into running monthly sums and deletes it, so peak disk use
+stays near 350 MB. The result is a single compact netCDF:
 
 * ``t2m``  (month, lat, lon) 2 m air temperature, °C
 * ``d2m``  (month, lat, lon) 2 m dew-point temperature, °C
@@ -18,7 +19,6 @@ from __future__ import annotations
 
 import logging
 import os
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -71,22 +71,30 @@ def _standardise(values: Array, lat: Array, lon: Array) -> tuple[Array, Array, A
     return values[..., la, :][..., lo], lat[la], lon[lo]
 
 
-def monthly_from_year(ds: xr.Dataset, name: str) -> Array:
-    """(12, lat, lon) array for one variable of a one-year download, ordered Jan…Dec."""
+def monthly_sums(ds: xr.Dataset, name: str) -> tuple[Array, int]:
+    """Sum of one variable per calendar month over a multi-year download.
+
+    Returns a (12, lat, lon) array ordered Jan…Dec and the number of years, after checking
+    that every month appears equally often (a complete block of years).
+    """
     da = ds[name]
     time_dim = "valid_time" if "valid_time" in da.dims else "time"
     months = da[time_dim].dt.month.to_numpy()
-    if sorted(months.tolist()) != list(range(1, 13)):
-        raise ValueError(f"expected 12 months for {name}, got {months.tolist()}")
-    return da.to_numpy()[np.argsort(months)].astype("float64")
+    counts = np.bincount(months, minlength=13)[1:]
+    if counts.min() == 0 or counts.min() != counts.max():
+        raise ValueError(f"incomplete years for {name}: months per calendar month {counts}")
+    values = da.to_numpy().astype("float64")
+    sums = np.stack([values[months == m].sum(axis=0) for m in range(1, 13)])
+    return sums, int(counts[0])
 
 
-def _fetch_year(year: int, folder: Path) -> Path:
-    target = folder / f"era5_{year}.nc"
+def _fetch_block(block: tuple[int, ...], folder: Path) -> Path:
+    target = folder / f"era5_{block[0]}_{block[-1]}.nc"
     if not target.exists():
         part = target.with_suffix(".nc.part")
-        log.info("ERA5: requesting %d", year)
-        _client().retrieve(DATASET, _request(list(VARIABLES), [year], list(range(1, 13))), part)
+        log.info("ERA5: requesting %d-%d", block[0], block[-1])
+        request = _request(list(VARIABLES), list(block), list(range(1, 13)))
+        _client().retrieve(DATASET, request, part)
         part.replace(target)
     return target
 
@@ -105,8 +113,12 @@ def _fetch_orography(folder: Path) -> tuple[Array, Array, Array]:
     return z, lat, lon
 
 
-def build_climatology(out: Path, years: tuple[int, ...] = YEARS, workers: int = 4) -> Path:
-    """Download ERA5 monthly means for ``years`` and write the monthly climatology to ``out``."""
+def build_climatology(out: Path, years: tuple[int, ...] = YEARS, block_years: int = 5) -> Path:
+    """Download ERA5 monthly means for ``years`` and write the monthly climatology to ``out``.
+
+    Requests run one at a time, as the CDS asks (it rejects scripts that queue many jobs
+    per dataset); 5-year blocks keep each request ~300 MB and the total to 7 requests.
+    """
     folder = out.parent / "era5_work"
     folder.mkdir(parents=True, exist_ok=True)
     state_path = folder / "accumulator.npz"
@@ -116,19 +128,25 @@ def build_climatology(out: Path, years: tuple[int, ...] = YEARS, workers: int = 
     else:
         state, done = {}, set()
     todo = [y for y in years if y not in done]
-    log.info("ERA5: %d of %d years cached, fetching %d", len(done), len(years), len(todo))
+    blocks = [tuple(todo[i : i + block_years]) for i in range(0, len(todo), block_years)]
+    log.info("ERA5: %d of %d years cached, %d requests to go", len(done), len(years), len(blocks))
+    grid = None
+    for block in blocks:
+        path = _fetch_block(block, folder)
+        with xr.open_dataset(path) as ds:
+            for name in VARIABLES.values():
+                sums, n_years = monthly_sums(ds, name)
+                if n_years != len(block):
+                    raise ValueError(f"ERA5 {block}: got {n_years} years of {name}")
+                state[name] = state.get(name, 0.0) + sums
+            grid = ds["latitude"].to_numpy(), ds["longitude"].to_numpy()
+        done.update(block)
+        np.savez(state_path, years=np.array(sorted(done)), **state)
+        path.unlink()
+        log.info("ERA5: folded %d-%d (%d/%d years)", block[0], block[-1], len(done), len(years))
     z, lat, lon = _fetch_orography(folder)
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        for year, path in zip(todo, pool.map(lambda y: _fetch_year(y, folder), todo), strict=True):
-            with xr.open_dataset(path) as ds:
-                if not np.allclose(ds["latitude"].to_numpy(), lat):
-                    raise ValueError(f"ERA5 {year}: grid differs from the orography grid")
-                for name in VARIABLES.values():
-                    state[name] = state.get(name, 0.0) + monthly_from_year(ds, name)
-            done.add(year)
-            np.savez(state_path, years=np.array(sorted(done)), **state)
-            path.unlink()
-            log.info("ERA5: folded %d (%d/%d)", year, len(done), len(years))
+    if grid is not None and not (np.allclose(grid[0], lat) and np.allclose(grid[1], lon)):
+        raise ValueError("ERA5 data grid differs from the orography grid")
     n = len(done)
     data = {name: state[name] / n for name in VARIABLES.values()}
     data["t2m"] -= 273.15

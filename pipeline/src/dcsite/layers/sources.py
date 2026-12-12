@@ -185,3 +185,69 @@ def read_political_stability() -> pd.DataFrame:
         out = pd.concat([out, extra])
     out.index.name = "iso_code"
     return out
+
+
+def _zip_member(source_id: str, member: str) -> str:
+    """GDAL ``/vsizip`` path to a file inside a downloaded zip (read without extracting)."""
+    return f"/vsizip/{source_path(source_id)}/{member}"
+
+
+GSA_PVOUT_MEMBER = "World_PVOUT_GISdata_LTAy_AvgDailyTotals_GlobalSolarAtlas-v2_GEOTIFF/PVOUT.tif"
+AQUEDUCT_GDB = "Aqueduct40_waterrisk_download_Y2023M07D05/GDB/Aq40_Y2023D07M05.gdb"
+
+
+def pvout_path() -> str:
+    """Global Solar Atlas PVOUT GeoTIFF (kWh/kWp per day, long-term yearly average)."""
+    return _zip_member("gsa_pvout", GSA_PVOUT_MEMBER)
+
+
+def read_aqueduct_baseline() -> gpd.GeoDataFrame:
+    """Aqueduct 4.0 baseline annual water stress per sub-basin × admin-1 polygon.
+
+    ``bws`` is the 0–5 score; "arid and low water use" (−1) counts as 5 (no water to
+    compete for) and "no data" (−9999) becomes NaN.
+    """
+    gdf = gpd.read_file(
+        _zip_member("aqueduct", AQUEDUCT_GDB),
+        layer="baseline_annual",
+        columns=["bws_score", "bws_label"],
+    )
+    score = gdf["bws_score"].astype("float64")
+    score = score.where(score != -1.0, 5.0)
+    gdf["bws"] = score.where(score >= 0.0)
+    return gdf[["bws", "geometry"]]
+
+
+def read_ibtracs(min_wind_kt: float = 64.0) -> pd.DataFrame:
+    """IBTrACS (since 1980) track points at hurricane / typhoon strength.
+
+    Wind is the US agency estimate (1-min sustained, kt) where present, otherwise the WMO
+    agency's (mostly 10-min; scaled by 1/0.88 to a 1-min equivalent). Returns ``sid``,
+    ``year``, ``lat``, ``lon``, ``wind_kt``.
+    """
+    cols = ["SID", "SEASON", "ISO_TIME", "LAT", "LON", "USA_WIND", "WMO_WIND", "WMO_AGENCY"]
+    df = pd.read_csv(
+        source_path("ibtracs"), usecols=cols, skiprows=[1], low_memory=False, na_values=[" "]
+    )
+    usa = pd.to_numeric(df["USA_WIND"], errors="coerce")
+    wmo = pd.to_numeric(df["WMO_WIND"], errors="coerce")
+    is_usa = df["WMO_AGENCY"].astype(str).isin(["hurdat_atl", "hurdat_epa", "atcf", "cphc"])
+    wmo_1min = np.where(is_usa, wmo, wmo / 0.88)
+    wind = usa.fillna(pd.Series(wmo_1min, index=df.index))
+    out = pd.DataFrame(
+        {
+            "sid": df["SID"].astype(str),
+            "year": pd.to_numeric(df["SEASON"], errors="coerce"),
+            "lat": pd.to_numeric(df["LAT"], errors="coerce"),
+            "lon": pd.to_numeric(df["LON"], errors="coerce"),
+            "wind_kt": wind,
+        }
+    ).dropna()
+    out["lon"] = ((out["lon"] + 180.0) % 360.0) - 180.0
+    return out[out["wind_kt"] >= min_wind_kt].reset_index(drop=True)
+
+
+def read_gridfinder_lines() -> gpd.GeoSeries:
+    """Predicted (gridfinder) medium- and high-voltage network (line geometries, EPSG:4326)."""
+    gdf = gpd.read_file(source_path("gridfinder"), columns=[])
+    return gdf.geometry

@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import logging
+import shutil
 import tarfile
+import zipfile
 from pathlib import Path
 
 import requests
@@ -80,14 +82,14 @@ def fetch_source(source_id: str, src: Source, checksums: dict[str, str], record:
     """Download one source if missing, verify its checksum and extract archive members."""
     if src.url.startswith("package://"):
         path = _package_path(src.url)
-    elif src.url.startswith("cds://"):
-        # Built from the Copernicus CDS API (needs CDSAPI_KEY); see dcsite.era5.
-        from dcsite.era5 import build_climatology
+    elif src.builder:
+        from dcsite.builders import BUILDERS
 
         path = RAW_DIR / source_id / src.filename
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
-            build_climatology(path)
+            log.info("building %s with %s", source_id, src.builder)
+            BUILDERS[src.builder](path)
     else:
         folder = RAW_DIR / source_id
         folder.mkdir(parents=True, exist_ok=True)
@@ -97,9 +99,9 @@ def fetch_source(source_id: str, src: Source, checksums: dict[str, str], record:
             _fetch(src.url, path)
     digest = sha256sum(path)
     expected = checksums.get(source_id)
-    if expected and expected != digest and not record and src.url.startswith("cds://"):
-        # An API rebuild is not byte-stable (ERA5 is revised for recent months, netCDF
-        # metadata differs); the request itself is fixed in code, so warn instead of failing.
+    if expected and expected != digest and not record and src.builder:
+        # A built file is not byte-stable (ERA5 revises recent months, upstream tiles are
+        # re-issued, netCDF metadata differs); the recipe is fixed in code, so warn instead.
         log.warning("%s rebuilt from the CDS API with a new checksum %s", source_id, digest)
         checksums[source_id] = digest
     elif expected and expected != digest and not record:
@@ -112,12 +114,16 @@ def fetch_source(source_id: str, src: Source, checksums: dict[str, str], record:
     if src.member:
         out = path.parent / Path(src.member).name
         if not out.exists():
-            with tarfile.open(path) as tar:
-                member = tar.getmember(src.member)
-                fh = tar.extractfile(member)
-                if fh is None:
-                    raise ValueError(f"{src.member} is not a regular file")
-                out.write_bytes(fh.read())
+            if zipfile.is_zipfile(path):
+                with zipfile.ZipFile(path) as zf, zf.open(src.member) as fh, out.open("wb") as dst:
+                    shutil.copyfileobj(fh, dst, _CHUNK)
+            else:
+                with tarfile.open(path) as tar:
+                    member = tar.getmember(src.member)
+                    tfh = tar.extractfile(member)
+                    if tfh is None:
+                        raise ValueError(f"{src.member} is not a regular file")
+                    out.write_bytes(tfh.read())
         return out
     return path
 

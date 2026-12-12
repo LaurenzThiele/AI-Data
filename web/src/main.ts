@@ -310,7 +310,7 @@ function buildAbout(meta: Meta): void {
       .map((l) => `<li><strong>${escapeHtml(l.name)}</strong> (${escapeHtml(l.units)}): ${escapeHtml(l.description)}</li>`)
       .join('')}</ul>
     <h3>Read with care</h3>
-    <p>Several inputs are proxies (solar, flood, grid access, connectivity) because the reference datasets were
+    <p>Some inputs are still proxies (connectivity, the coastal flood term, solar north of 65°N) because the reference datasets were
     not reachable from the build environment; weights are subjective, which is why rank stability is
     shown. See the methodology and limitations in the project repository (<code>docs/methodology.md</code>).</p>
     <h3>Data attribution</h3>

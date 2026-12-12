@@ -51,3 +51,16 @@ def test_nearest_km() -> None:
     dist, idx = nearest_km(np.array([[0.0, 1.0], [0.0, 89.0]]), targets)
     assert list(idx) == [0, 1]
     assert np.allclose(dist, 111.19, atol=0.1)
+
+
+def test_densify_track_limits_step_and_crosses_antimeridian() -> None:
+    from dcsite.layers import physics
+    from dcsite.layers.rasters import _densify_track
+
+    track = np.array([[10.0, 179.0], [10.0, -179.0]])  # 2° east across the antimeridian
+    pts = _densify_track(track, max_step_km=25.0)
+    steps = physics.haversine_km(pts[:-1, 0], pts[:-1, 1], pts[1:, 0], pts[1:, 1])
+    assert steps.max() <= 25.0 + 1e-6
+    assert len(pts) >= 9  # ~219 km in ≤ 25 km steps
+    assert np.all(np.abs(pts[:, 1]) >= 179.0 - 1e-9)  # never wraps the long way round
+    assert _densify_track(track[:1], 25.0).shape == (1, 2)

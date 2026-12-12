@@ -24,17 +24,25 @@ def _year(values_by_month: dict[int, float], shuffle: bool = True) -> xr.Dataset
     )
 
 
-def test_monthly_from_year_orders_by_calendar_month() -> None:
+def test_monthly_sums_orders_by_calendar_month() -> None:
     ds = _year({m: float(m) for m in range(1, 13)})
-    out = era5.monthly_from_year(ds, "t2m")
-    assert out.shape == (12, 2, 3)
-    assert out[:, 0, 0].tolist() == [float(m) for m in range(1, 13)]
+    sums, n = era5.monthly_sums(ds, "t2m")
+    assert n == 1 and sums.shape == (12, 2, 3)
+    assert sums[:, 0, 0].tolist() == [float(m) for m in range(1, 13)]
 
 
-def test_monthly_from_year_rejects_incomplete_year() -> None:
+def test_monthly_sums_over_two_years() -> None:
+    a, b = _year({m: 1.0 for m in range(1, 13)}), _year({m: 3.0 for m in range(1, 13)})
+    b = b.assign_coords(valid_time=b["valid_time"] + pd.Timedelta(days=366))
+    sums, n = era5.monthly_sums(xr.concat([a, b], dim="valid_time"), "t2m")
+    assert n == 2
+    assert np.allclose(sums / n, 2.0)
+
+
+def test_monthly_sums_rejects_incomplete_year() -> None:
     ds = _year({m: 0.0 for m in range(1, 12)})
-    with pytest.raises(ValueError, match="expected 12 months"):
-        era5.monthly_from_year(ds, "t2m")
+    with pytest.raises(ValueError, match="incomplete years"):
+        era5.monthly_sums(ds, "t2m")
 
 
 def test_standardise_flips_latitude_and_rolls_longitude() -> None:

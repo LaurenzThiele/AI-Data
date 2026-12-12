@@ -32,6 +32,11 @@ log = logging.getLogger(__name__)
 ATTRIBUTION = [
     "Natural Earth (public domain)",
     "Contains modified Copernicus Climate Change Service information (ERA5, 1991–2020), CC BY 4.0",
+    "Global Solar Atlas 2.0 (World Bank Group, ESMAP, Solargis), CC BY 4.0",
+    "Flood hazard maps © European Union, JRC / Copernicus EMS, CC BY 4.0",
+    "Aqueduct 4.0 (World Resources Institute), CC BY 4.0",
+    "IBTrACS v04r01 (NOAA NCEI)",
+    "gridfinder (Arderne et al. 2020), CC BY 4.0",
     "ETOPO5 (NOAA NGDC)",
     "GPCP v2.2 (NASA GSFC)",
     "USGS earthquake catalogue",

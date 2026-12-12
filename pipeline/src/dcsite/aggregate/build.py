@@ -14,7 +14,7 @@ from dcsite.aggregate import zonal
 from dcsite.config import Layer, load_registry
 from dcsite.layers import sources
 from dcsite.layers.rasters import _line_vertices, build_rasters, raster_path
-from dcsite.paths import PROCESSED_DIR, grid_path, indicators_path
+from dcsite.paths import INTERIM_DIR, PROCESSED_DIR, grid_path, indicators_path
 from dcsite.types import Array
 
 log = logging.getLogger(__name__)
@@ -45,10 +45,43 @@ def _major_cities() -> pd.DataFrame:
     return places[places["pop"] >= 1_000_000]
 
 
+def _grid_lines(step_deg: float = 1.0 / 12.0) -> pd.DataFrame:
+    """Centres of the 5′ pixels crossed by a gridfinder MV/HV line (cached in interim).
+
+    Rasterising first (all-touched) turns millions of line vertices into a few hundred
+    thousand points, at the cost of ≤ ~5 km distance resolution.
+    """
+    from rasterio.features import rasterize
+    from rasterio.transform import from_origin
+
+    cache = INTERIM_DIR / "gridfinder_pixels_5min.parquet"
+    if cache.exists():
+        return pd.read_parquet(cache)
+    lines = sources.read_gridfinder_lines()
+    ny, nx = round(180 / step_deg), round(360 / step_deg)
+    mask = rasterize(
+        ((g, 1) for g in lines if g is not None and not g.is_empty),
+        out_shape=(ny, nx),
+        transform=from_origin(-180.0, 90.0, step_deg, step_deg),
+        fill=0,
+        all_touched=True,
+        dtype="uint8",
+    )
+    rows, cols = np.nonzero(mask)
+    pts = pd.DataFrame(
+        {"lat": 90.0 - (rows + 0.5) * step_deg, "lon": -180.0 + (cols + 0.5) * step_deg}
+    )
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    pts.to_parquet(cache, index=False)
+    log.info("gridfinder: %d lines → %d grid pixels", len(lines), len(pts))
+    return pts
+
+
 POINT_SETS: dict[str, Callable[[], pd.DataFrame]] = {
     "populated_places": _populated_places,
     "major_cities": _major_cities,
     "cloudflare_pops": sources.read_cloudflare_pops,
+    "grid_lines": _grid_lines,
 }
 LINE_SETS: dict[str, Callable[[], Array]] = {
     "coastline": lambda: _line_vertices("ne_coastline", max_scalerank=None, spacing_deg=0.05),

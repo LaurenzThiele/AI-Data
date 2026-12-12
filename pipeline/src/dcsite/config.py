@@ -28,11 +28,16 @@ class Source(BaseModel):
     member: str | None = None
     sha256: str | None = None
     substitute_for: str | None = None
+    #: Name of a function in :data:`dcsite.builders.BUILDERS` that assembles the file
+    #: (multi-request API downloads, tiled datasets) instead of a single HTTP GET.
+    builder: str | None = None
+    #: Local file name override (default: last URL path segment).
+    file: str | None = None
 
     @property
     def filename(self) -> str:
-        """Local file name in ``data/raw`` (last URL path segment)."""
-        return self.url.rstrip("/").split("/")[-1]
+        """Local file name in ``data/raw`` (``file`` or the last URL path segment)."""
+        return self.file or self.url.split("?")[0].rstrip("/").split("/")[-1]
 
 
 class Layer(BaseModel):

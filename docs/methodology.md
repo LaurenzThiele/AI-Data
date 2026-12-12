@@ -24,7 +24,7 @@ into 5° tiles (`tile_polygons`). The union is unchanged, and the grid build dro
 
 ## 2. Indicators
 
-Fifteen indicators in nine themes. Every source, licence, resolution and direction lives in
+Seventeen indicators in nine themes. Every source, licence, resolution and direction lives in
 `config/layers.yaml`. The tables in [`data-sources.md`](data-sources.md) are generated from it,
 and [`indicator_summary.md`](indicator_summary.md) gives the distributions.
 
@@ -33,13 +33,15 @@ and [`indicator_summary.md`](indicator_summary.md) gives the distributions.
 | Cool climate | Mean annual temperature | ↓ | ERA5 1991–2020 monthly T2M (0.25°) → bilinear to 5′ → lapse-rate downscaling (6.5 K/km) from ERA5 model orography to ETOPO5 |
 | | Cooling degree days (18 °C) | ↓ | Σ max(0, T_month − 18) × days, from downscaled monthly T |
 | | Warmest-month wet-bulb temperature | ↓ | Stull (2011) wet bulb from downscaled T and ERA5 relative humidity (Magnus, from the 2 m dew point); maximum over the 12 climatological months |
-| Renewable resource | Solar (all-sky GHI estimate) | ↑ | pvlib Ineichen–Perez clear-sky GHI (Linke turbidity climatology, altitude), hourly on mid-month days, × precipitation-based cloud transmittance |
+| Renewable resource | Solar PV potential (PVOUT) | ↑ | Global Solar Atlas 2.0 long-term yearly PV output (kWh/kWp, 30″), area-averaged to 5′. North of 65 °N (outside the atlas) a pvlib clear-sky × cloud GHI estimate is scaled to PVOUT units by the median PVOUT/GHI ratio at 55–65 °N (1.09) |
 | | Wind (10 m speed) | ↑ | ERA5 1991–2020 mean 10 m wind speed (mean of hourly speeds, 0.25°) |
 | Grid carbon | Carbon intensity of electricity | ↓ | Ember (via OWID), latest year per country; dependent territories inherit the sovereign state |
-| Grid access | Distance to nearest settlement | ↓ | Great-circle distance (BallTree, haversine) to Natural Earth populated places |
+| Grid access | Distance to the MV/HV grid | ↓ | Distance to the nearest 5′ pixel crossed by a gridfinder predicted medium/high-voltage line (Arderne et al. 2020) |
 | Water availability | Aridity index P/PET | ↑ | GPCP 1979–2010 precipitation / Thornthwaite PET (Willmott extension above 26.5 °C) |
+| | Baseline water stress | ↓ | WRI Aqueduct 4.0 withdrawal-to-supply score 0–5 per sub-basin × admin-1 polygon, rasterised to 5′; "arid and low water use" counts as 5 |
 | Natural hazards | Seismic shaking frequency | ↓ | Events per 100 yr (USGS M≥5.5, 1965–2016) whose Joyner–Boore (1981) PGA at the site exceeds 0.05 g, Gaussian-smoothed with σ = 50 km (Frankel-style smoothed seismicity) |
-| | Flood susceptibility | ↓ | max(river term, coastal term): exp(−d_river/15 km)·exp(−Δz/25 m)·wetness, and exp(−d_coast/10 km) for land below 10 m |
+| | Flood exposure | ↓ | max(river, coast) per 5′ land pixel: share inundated in a 1-in-100-year river flood (JRC/Copernicus GloFAS hazard maps v2.1, 90 m depth classes, area-averaged), and exp(−d_coast/10 km)·(10 m − z)/10 m for low-lying coast, because the JRC maps cover rivers only |
+| | Tropical cyclone frequency | ↓ | Hurricane-strength storms (≥ 64 kt 1-min; WMO 10-min winds ÷ 0.88) passing within 100 km, per 100 years, IBTrACS v04r01 complete seasons 1980–2025; tracks densified to ≤ 25 km and each storm counted once per 0.25° pixel |
 | Connectivity | Distance to IXP / PoP | ↓ | Distance to the nearest of 328 Cloudflare edge locations |
 | | Distance to coast | ↓ | 0 for coastal cells, otherwise distance to the NE coastline (cable landing / sea cooling proxy) |
 | Workforce & market | Distance to ≥1 M city | ↓ | Distance to NE places with POP_MAX ≥ 1,000,000 |
@@ -70,9 +72,9 @@ continent-median imputation.
    |---|---|---|
    | Ice | > 50 % glaciated (NE glaciated areas) | 1,375 |
    | Extreme seismic | > 10 events ≥0.05 g per 100 yr (≈ top 1.5 %) | 1,187 |
-   | Extreme flood | susceptibility > 0.45 (≈ top 1.5 %) | 922 |
+   | Extreme flood | > 80 % of the cell floods in a 100-year event (≈ top 1.4 %) | 922 |
    | Hyper-arid | aridity index < 0.03 | 1,878 |
-   | Remote | > 250 km from any settlement | 5,323 |
+   | Remote | > 300 km from the predicted MV/HV grid | 5,323 |
 
 5. **Presets** re-weight the themes. The table shows the top countries by the mean score of their
    best 10 % of cells:
@@ -151,10 +153,11 @@ who want to avoid this can zero one of the two themes in the app.
 
 - **Restricted data access.** The build environment could reach only package registries and
   GitHub-hosted files. Several indicators therefore use the best reachable proxy instead of the
-  reference dataset (Global Solar Atlas, Global Wind Atlas, GEM, JRC, Aqueduct, gridfinder,
-  PeeringDB, TeleGeography, GHSL, WDPA). Climate inputs use ERA5 1991–2020 via the CDS API. See `DECISIONS.md` and the README's *Optional upgrades*.
-- **Solar** uses a precipitation-based cloud heuristic. It underestimates cloudiness in
-  mid-latitude stratiform regimes, so it overrates NW Europe somewhat relative to PVOUT.
+  reference dataset (Global Wind Atlas, GEM, PeeringDB, TeleGeography, GHSL, WDPA). Version 1.1
+  replaced the climate, solar, flood, water-stress, cyclone and grid proxies with ERA5, the
+  Global Solar Atlas, JRC flood maps, Aqueduct, IBTrACS and gridfinder. See `DECISIONS.md` and the README's *Optional upgrades*.
+- **Solar** north of 65 °N is still the clear-sky × cloud heuristic (scaled to PVOUT units);
+  those cells rank low either way.
 - **Wind** is ERA5 10 m mean speed at 0.25°. It ranks regions well but misses ridge- and
   gap-scale resource and is not a hub-height power density (Global Wind Atlas would be).
 - **Wet bulb** uses monthly means: Stull's fit applied to mean T and mean RH is not the mean
@@ -162,11 +165,16 @@ who want to avoid this can zero one of the two themes in the app.
   underestimates design-day extremes.
 - **Seismic**: a 52-year catalogue without depth over-counts deep-focus events (e.g. Hindu Kush,
   Fiji) and misses long-recurrence faults. It is not a PSHA.
-- **Flood** is a geomorphological heuristic at 5′ (~9 km), not a hydrodynamic model. Small rivers
-  are treated like large ones.
-- **Tropical cyclones and protected areas** are not covered (no reachable data).
-- **Grid access, fibre capacity, electricity prices and grid headroom** are poorly covered by
-  open data. Proxies (settlement distance, CDN PoPs, coast) stand in.
+- **Flood** uses JRC river-flood maps, which omit pluvial (flash) flooding and rivers with
+  catchments below ~1,000 km²; the coastal term is still a heuristic (no surge model).
+- **Cyclones** count hurricane-strength passes only; weaker storms and rainfall are ignored,
+  and 46 seasons are short for rare landfalls (e.g. the South Atlantic).
+- **Water stress** is a basin-level ratio; "arid and low water use" basins are scored 5, so
+  deserts are penalised by both water indicators.
+- **Grid access** is a *predicted* network (night-time lights + OSM), not utility data: it says
+  nothing about voltage, capacity or headroom.
+- **Protected areas, fibre capacity and electricity prices** are not covered. CDN PoPs and
+  distance to coast still stand in for connectivity.
 - **Country-level indicators** (carbon, stability) create artificial steps at borders, and
   regression-imputed WGI values (e.g. Somalia) are less certain.
 - **Weights are subjective.** The Monte Carlo analysis and the interactive app are the response:
