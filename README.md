@@ -80,14 +80,16 @@ your choice of weights**.
 ```mermaid
 flowchart LR
     subgraph Sources["Open sources (checksummed, cached)"]
-        NE[Natural Earth<br/>land · admin · places · rivers]
-        CL[ERA-Interim · ETOPO5 · GPCP<br/>temperature · relief · rain · wind]
-        PV[pvlib Linke turbidity<br/>clear-sky solar]
-        HZ[USGS quakes]
+        NE[Natural Earth<br/>land · admin · places]
+        CL[ERA5 1991–2020 · ETOPO5 · GPCP<br/>temperature · wet bulb · wind · rain]
+        PV[Global Solar Atlas<br/>PV output]
+        HZ[USGS quakes · JRC floods<br/>IBTrACS cyclones]
+        WA[Aqueduct water stress]
+        GF[gridfinder power grid]
         EN[Ember via OWID<br/>grid carbon]
         GV[WGI via V-Dem<br/>stability]
         CF[Cloudflare PoPs]
-        DC[(ATLAS data-centre map<br/>validation only)]
+        DC[(ATLAS data-centre map ·<br/>Epoch AI GPU clusters<br/>validation and overlay)]
     end
     subgraph Pipeline["Python pipeline (dcsite)"]
         G[H3 res-4 land grid<br/>81,723 cells]
@@ -101,21 +103,24 @@ flowchart LR
         M[MapLibre + deck.gl<br/>H3HexagonLayer]
         W[Live re-weighting<br/>~16 ms / 81k cells]
     end
-    NE & CL & PV & HZ & EN & GV & CF --> R & A
+    NE & CL & PV & HZ & WA & GF & EN & GV & CF --> R & A
     G --> A
     R --> A --> S --> V
     DC --> V
+    DC -.-> M
     S --> X --> M --> W
 ```
 
 - **Grid.** H3 resolution-4 cells that intersect Natural Earth land with ≥ 0.5 % land cover,
   north of 60° S. The polygons are antimeridian-safe and pole-closed. Areas are computed in
   Mollweide.
-- **Indicators (14, 9 themes).** Mean temperature and cooling degree days are lapse-rate
-  downscaled to 5′. The other indicators are solar GHI, wind at 850 hPa, grid carbon intensity,
-  distance to settlement, aridity, seismic shaking frequency (Joyner–Boore attenuation over USGS
-  events), flood susceptibility, distance to interconnection PoPs and to coast, distance to big
-  cities, population potential, and political stability. Every source, licence and direction
+- **Indicators (17, 9 themes).** Mean temperature, cooling degree days and the warmest-month
+  wet-bulb temperature come from the ERA5 1991–2020 climatology, lapse-rate downscaled to 5′.
+  The other indicators are photovoltaic output (Global Solar Atlas), ERA5 10 m wind, grid carbon
+  intensity, distance to the gridfinder power grid, aridity, Aqueduct baseline water stress,
+  seismic shaking frequency (Joyner–Boore attenuation over USGS events), the JRC 100-year flood
+  share, hurricane-strength cyclone frequency (IBTrACS), distance to interconnection PoPs and to
+  coast, distance to big cities, population potential, and political stability. Every source, licence and direction
   lives in [`config/layers.yaml`](config/layers.yaml). The source table in
   [`docs/data-sources.md`](docs/data-sources.md) is generated from it. Coverage is 100 % after
   documented neighbour/continent imputation (≤ 2.8 % of cells for any indicator).
@@ -139,6 +144,8 @@ flowchart LR
 - **Presets and nine weight sliders.** The full score is recomputed in the browser for all
   81,723 cells in ~16 ms, from 8-bit normalised scores
   ([format spec](docs/web-data-format.md)).
+- **Existing AI compute sites overlay.** 116 GPU clusters from Epoch AI with site-level
+  coordinates, dot area proportional to power, with name, owner, MW and H100-equivalents on hover.
 - **Constraint toggles, top-20 hotspots and a country table.** Hotspots are grouped by nearest
   city, so one metro doesn't fill the list.
 - **Click any hexagon** for a detail panel with a factor chart, raw values with units and
@@ -195,38 +202,34 @@ web/               Vite + TypeScript app (MapLibre, deck.gl, hyparquet, Observab
 These are stated plainly; more detail is in the
 [methodology](docs/methodology.md#6-limitations-documented-not-hidden).
 
-- **Proxies stand in for reference data.** The build environment could reach only package
-  registries and GitHub-hosted files, so several reference datasets were replaced. Each
-  substitution is logged in [`docs/DECISIONS.md`](docs/DECISIONS.md). Replacements include:
-  - a precipitation-based cloud heuristic instead of Global Solar Atlas;
-  - 850 hPa reanalysis wind instead of Global Wind Atlas;
+- **Some proxies remain.** Each substitution is logged in [`docs/DECISIONS.md`](docs/DECISIONS.md):
   - catalogue-based shaking frequency instead of a PSHA hazard map;
-  - a geomorphological flood index instead of JRC flood maps;
-  - CDN PoPs instead of PeeringDB;
-  - settlement distance instead of transmission lines.
-- **Some factors are missing entirely:** humidity / wet-bulb temperature, tropical cyclones,
-  protected areas, electricity prices, grid headroom, land prices, permitting and sanctions.
+  - a low-lying-coast term for coastal flooding (the JRC maps cover rivers only);
+  - a cloud heuristic for solar north of 65° N, outside the Solar Atlas;
+  - ERA5 10 m wind instead of Global Wind Atlas 100 m wind;
+  - CDN PoPs instead of PeeringDB, and distance to coast instead of cable landings;
+  - a *predicted* grid (gridfinder) that says nothing about voltage or spare capacity.
+- **Some factors are missing entirely:** protected areas, electricity prices, grid headroom,
+  land prices, permitting and sanctions.
+- **The AI-site overlay is partial.** Epoch's public dataset covers roughly 10–20 % of global
+  GPU-cluster compute and anonymises China, so Chinese clusters (placed at the country centroid)
+  are not drawn.
 - **Country-level indicators** (carbon, stability) create steps at borders.
 - **Resolution.** H3 res 4 (~45 km across) is for *regional* screening, not parcel selection.
 - **Weights are value judgements.** The app and the rank-stability analysis exist to make them
   explicit.
 
-## Optional upgrades (need accounts, API keys or unblocked hosts)
+## Optional upgrades
+
+v1.1 added ERA5, Global Solar Atlas, JRC flood maps, Aqueduct, IBTrACS and gridfinder. These remain:
 
 | Upgrade | Replaces | Why it wasn't used |
 |---|---|---|
-| [Global Solar Atlas](https://globalsolaratlas.info) PVOUT / GHI | cloud-heuristic solar | host blocked from build env |
-| [Global Wind Atlas](https://globalwindatlas.info) 100 m wind | 850 hPa wind | host blocked |
-| [ERA5](https://cds.climate.copernicus.eu) 1991–2020 normals incl. wet-bulb (CDS account) | 2005 ERA-Interim T2M | needs CDS account |
-| [GEM Global Seismic Hazard Map](https://www.globalquakemodel.org/gem) | smoothed catalogue shaking | blocked; non-commercial licence |
-| [JRC global flood hazard maps](https://data.jrc.ec.europa.eu/) | flood heuristic | host blocked |
-| [WRI Aqueduct 4.0](https://www.wri.org/aqueduct) baseline water stress | aridity index | host blocked |
-| [IBTrACS](https://www.ncei.noaa.gov/products/international-best-track-archive) | (missing) cyclone hazard | host blocked |
-| [gridfinder](https://gridfinder.org) / OSM power lines | settlement distance | Zenodo / Overpass blocked |
-| [PeeringDB](https://www.peeringdb.com) IXPs, [TeleGeography](https://www.submarinecablemap.com) cables | CDN PoPs, coast distance | blocked; TeleGeography licence |
-| [GHSL](https://ghsl.jrc.ec.europa.eu) population grid | Natural Earth places | host blocked |
+| [Global Wind Atlas](https://globalwindatlas.info) 100 m wind | ERA5 10 m wind | files sit behind a figshare bot check; a manually downloaded file could be added as a local source |
+| [PeeringDB](https://www.peeringdb.com) facilities and IXPs, [TeleGeography](https://www.submarinecablemap.com) cables | CDN PoPs, coast distance | not yet added; TeleGeography licence |
+| [GEM Global Seismic Hazard Map](https://www.globalquakemodel.org/gem) | smoothed catalogue shaking | non-commercial licence |
+| [GHSL](https://ghsl.jrc.ec.europa.eu) population grid | Natural Earth places | not yet added |
 | [WDPA](https://www.protectedplanet.net) protected areas | (missing) exclusion | licence-gated |
-| [Google Earth Engine](https://earthengine.google.com) | many of the above in one place | needs account |
 
 Each upgrade is a new `sources:` entry and a reader in `layers/sources.py`; the scoring, the
 validation and the app pick it up unchanged.
@@ -234,7 +237,10 @@ validation and the app pick it up unchanged.
 ## Data and licences
 
 Code: MIT ([`LICENSE`](LICENSE)). Data comes from openly licensed sources: Natural Earth (public
-domain), ERA-Interim (© ECMWF), ETOPO5 (NOAA), GPCP (NASA), USGS, Ember via Our World in Data
-(CC BY 4.0), WGI via V-Dem, Cloudflare edge locations (MIT), and Linke turbidity via pvlib.
-Validation uses *Data centers (c) Ringmast4r - Global-Data-Center-Map*. Full attribution is in
+domain), Copernicus ERA5 (CC BY 4.0), Global Solar Atlas (CC BY 4.0), JRC/Copernicus flood maps
+(CC BY 4.0), WRI Aqueduct (CC BY 4.0), IBTrACS (NOAA, public domain), gridfinder (CC BY 4.0),
+ETOPO5 (NOAA), GPCP (NASA), USGS, Ember via Our World in Data (CC BY 4.0), WGI via V-Dem,
+Cloudflare edge locations (MIT), and Linke turbidity via pvlib. Validation uses *Data centers (c)
+Ringmast4r - Global-Data-Center-Map*; the AI-site overlay uses Epoch AI's *Data on GPU Clusters*
+(CC BY). Full attribution is in
 [`NOTICE.md`](NOTICE.md) and [`docs/data-sources.md`](docs/data-sources.md).
