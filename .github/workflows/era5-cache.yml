@@ -1,0 +1,115 @@
+name: ERA5 climatology cache
+
+# Builds the ERA5 1991–2020 monthly climatology across many short runs and keeps it in the
+# Actions cache for the Pages build. The CDS queue can hold each of the 7 requests for hours,
+# far longer than one job may run, so every run repeats a non-blocking step
+# (`dcsite era5-step`: fold finished requests, submit the next) for up to 35 minutes, then
+# saves progress and exits.
+# Once the file exists it is saved under ERA5_CACHE_KEY, the Pages deploy is started, and
+# later runs only confirm the cache entry exists. If GitHub evicts it (7 days without a
+# deploy), the next runs rebuild it the same way.
+#
+# Bump ERA5_CACHE_KEY (both here and in pages.yml) when the ERA5 request changes.
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write # start the Pages deploy and delete work-in-progress caches when done
+
+concurrency:
+  group: era5-cache
+  cancel-in-progress: false
+
+env:
+  ERA5_CACHE_KEY: era5-clim-1991-2020-v1
+  ERA5_FILE: data/raw/era5_monthly/era5_1991_2020_monthly_clim.nc
+  ERA5_WORK: data/raw/era5_monthly/era5_work
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      cached: ${{ steps.lookup.outputs.cache-hit }}
+    steps:
+      - name: Is the climatology already cached?
+        id: lookup
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.ERA5_FILE }}
+          key: ${{ env.ERA5_CACHE_KEY }}
+          lookup-only: true
+
+  step:
+    needs: check
+    if: needs.check.outputs.cached != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync --frozen
+
+      - name: Restore work in progress
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.ERA5_WORK }}
+          key: era5-work-v1-none
+          restore-keys: era5-work-v1-
+
+      - name: One ERA5 step
+        id: era5
+        env:
+          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
+        # Keep stepping for up to 35 minutes: when the CDS answers quickly (it caches recent
+        # identical requests) the whole climatology is built in one run.
+        run: |
+          deadline=$(( $(date +%s) + 35 * 60 ))
+          while :; do
+            set +e
+            uv run dcsite era5-step
+            rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then
+              echo "done=true" >> "$GITHUB_OUTPUT"
+              break
+            elif [ "$rc" -ne 3 ]; then
+              exit "$rc"
+            elif [ "$(date +%s)" -ge "$deadline" ]; then
+              echo "done=false" >> "$GITHUB_OUTPUT"
+              break
+            fi
+            sleep 60
+          done
+
+      # Keyed on the content, so a new entry is written only when progress was made
+      # (a request submitted or folded), not on every hourly run.
+      - name: Save work in progress
+        if: always() && steps.era5.outputs.done != 'true' && hashFiles('data/raw/era5_monthly/era5_work/**') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.ERA5_WORK }}
+          key: era5-work-v1-${{ hashFiles('data/raw/era5_monthly/era5_work/**') }}
+
+      - name: Save the climatology
+        if: steps.era5.outputs.done == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ env.ERA5_FILE }}
+          key: ${{ env.ERA5_CACHE_KEY }}
+
+      - name: Delete work-in-progress caches and start the Pages deploy
+        if: steps.era5.outputs.done == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for key in $(gh cache list --repo "$GITHUB_REPOSITORY" --key era5-work-v1- --limit 100 --json key --jq '.[].key'); do
+            gh cache delete "$key" --repo "$GITHUB_REPOSITORY" || true
+          done
+          gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}"

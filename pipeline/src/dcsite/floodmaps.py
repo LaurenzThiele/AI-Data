@@ -19,10 +19,10 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
-import requests
 from rasterio.transform import from_origin
 from rasterio.warp import Resampling, reproject
 
+from dcsite.download import fetch_to_file
 from dcsite.types import Array
 
 log = logging.getLogger(__name__)
@@ -49,13 +49,7 @@ def flooded_mask(classes: Array, nodata: float | None) -> Array:
 
 
 def _download(url: str, dest: Path) -> None:
-    part = dest.with_suffix(dest.suffix + ".part")
-    with requests.get(url, stream=True, timeout=600) as resp:
-        resp.raise_for_status()
-        with part.open("wb") as fh:
-            for block in resp.iter_content(1 << 20):
-                fh.write(block)
-    part.replace(dest)
+    fetch_to_file(url, dest, timeout=600)
 
 
 def _reduce_tile(stem: str, work: Path) -> Path:
@@ -93,7 +87,7 @@ def _reduce_tile(stem: str, work: Path) -> Path:
     return out
 
 
-def build_flood_share(out: Path, workers: int = 8) -> Path:
+def build_flood_share(out: Path, workers: int = 4) -> Path:
     """Build the global 5′ GeoTIFF of 100-year river flood share (north-up, EPSG:4326)."""
     work = out.parent / "jrc_work"
     work.mkdir(parents=True, exist_ok=True)

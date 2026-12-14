@@ -30,6 +30,32 @@ def download(
     download_all(record=record)
 
 
+ERA5_PENDING_EXIT = 3
+
+
+@app.command("era5-step")
+def era5_step() -> None:
+    """One non-blocking ERA5 step: fold finished CDS jobs, submit the next, exit.
+
+    Exit code 0 when the climatology file exists, 3 while CDS jobs are still pending. Meant to
+    run on a schedule (see .github/workflows/era5-cache.yml) because the CDS queue can hold
+    each request for hours.
+    """
+    from dcsite.download import source_path
+    from dcsite.era5 import Era5PendingError, build_climatology
+
+    out = source_path("era5_monthly")
+    if out.exists():
+        typer.echo(f"ERA5 DONE: {out} already exists")
+        return
+    try:
+        build_climatology(out, wait=False)
+    except Era5PendingError as err:
+        typer.echo(f"ERA5 PENDING: {err}")
+        raise typer.Exit(ERA5_PENDING_EXIT) from err
+    typer.echo(f"ERA5 DONE: wrote {out}")
+
+
 @app.command()
 def grid(res: Res = 4) -> None:
     """Build the land H3 grid (GeoParquet)."""

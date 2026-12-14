@@ -32,11 +32,21 @@ jobs:
         with:
           path: data/raw
           key: raw-${{ hashFiles('config/layers.yaml', 'config/checksums.yaml') }}
+      # The ERA5 climatology takes hours in the CDS queue, longer than this job may run, so
+      # it is built by era5-cache.yml and only restored here. Keep the key in step with it.
+      - name: Restore ERA5 climatology
+        id: era5
+        uses: actions/cache/restore@v4
+        with:
+          path: data/raw/era5_monthly/era5_1991_2020_monthly_clim.nc
+          key: era5-clim-1991-2020-v1
+      - name: Stop if the ERA5 climatology is not ready
+        if: steps.era5.outputs.cache-hit != 'true' && hashFiles('data/raw/era5_monthly/era5_1991_2020_monthly_clim.nc') == ''
+        run: |
+          echo "::error::The ERA5 climatology is not cached yet. The 'ERA5 climatology cache' workflow builds it over several hourly runs and starts this deploy when it is done. The live site is unchanged."
+          exit 1
       - name: Run pipeline
         run: make pipeline
-        env:
-          # Only used when the raw cache is cold (ERA5 climatology is rebuilt from the CDS API).
-          CDSAPI_KEY: ${{ secrets.CDSAPI_KEY }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
