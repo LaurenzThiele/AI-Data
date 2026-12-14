@@ -64,14 +64,30 @@ async function main(): Promise<void> {
     focus: null,
   };
 
-  const hexMap = createMap($('map'), basemap, cells.h3, cells.country, select, hover, sites, siteHover);
+  // A click on a hexagon zooms in and centres it next to the details panel.
+  const pick = (i: number | null): void => {
+    if (i !== null) centerCell(i);
+    select(i);
+  };
+  const hexMap = createMap($('map'), basemap, cells.h3, cells.country, pick, hover, sites, siteHover);
+  function centerCell(i: number): void {
+    const [lat, lon] = cellToLatLng(cells.h3[i]);
+    hexMap.centerOn(lon, lat);
+  }
   setupSites(sites, state, () => redraw(state.selected));
   $('legend').querySelector<HTMLElement>('.legend-bar')!.style.background = cssGradient();
 
   buildPresets(meta, state, recompute);
   buildWeights(meta, state, recompute);
   buildConstraints(meta, state, recompute);
-  buildTabs();
+  buildTabs([
+    ['tab-places', 'rank-places'],
+    ['tab-countries', 'rank-countries'],
+  ]);
+  buildTabs([
+    ['tab-presets', 'pane-presets'],
+    ['tab-exclude', 'pane-exclude'],
+  ]);
   buildAbout(meta);
   setupSheet(hexMap);
   buildCountryPicker(meta, cells, setFocus);
@@ -113,8 +129,7 @@ async function main(): Promise<void> {
     } else if (state.focus !== null) {
       panel.hidden = false;
       renderCountry(meta, cells, themes, state, sites, notes, (i) => {
-        const [lat, lon] = cellToLatLng(cells.h3[i]);
-        hexMap.flyTo(lon, lat, 5);
+        centerCell(i);
         select(i);
       });
     } else {
@@ -138,6 +153,7 @@ async function main(): Promise<void> {
     renderReadout(meta, cells, state);
     $('perf').textContent = `scored ${cells.n.toLocaleString('en')} cells in ${(t1 - t0).toFixed(0)} ms`;
     syncPresetButtons(meta, state);
+    $('tab-exclude').textContent = state.active.size ? `Exclude (${state.active.size})` : 'Exclude';
   }
 
   function select(i: number | null): void {
@@ -338,7 +354,6 @@ function buildConstraints(meta: Meta, state: State, recompute: () => void): void
 }
 
 function setupSites(sites: AiSite[], state: State, redraw: () => void): void {
-  const input = $<HTMLInputElement>('show-sites');
   const row = $('sites-toggle');
   if (!sites.length) {
     row.hidden = true;
@@ -346,19 +361,20 @@ function setupSites(sites: AiSite[], state: State, redraw: () => void): void {
     return;
   }
   $('sites-count').textContent = sites.length.toLocaleString('en');
-  input.checked = state.showSites;
-  input.addEventListener('change', () => {
-    state.showSites = input.checked;
-    $('legend-sites').hidden = !input.checked;
+  const sync = (): void => {
+    row.setAttribute('aria-pressed', String(state.showSites));
+    $('legend-sites').hidden = !state.showSites;
+  };
+  sync();
+  row.addEventListener('click', () => {
+    state.showSites = !state.showSites;
+    sync();
     redraw();
   });
 }
 
-function buildTabs(): void {
-  const tabs = [
-    ['tab-places', 'rank-places'],
-    ['tab-countries', 'rank-countries'],
-  ] as const;
+/** Wire a group of [tab, panel] pairs: a click shows its panel and hides the others. */
+function buildTabs(tabs: readonly (readonly [string, string])[]): void {
   for (const [tabId, panelId] of tabs) {
     $(tabId).addEventListener('click', () => {
       for (const [t, p] of tabs) {
@@ -396,7 +412,7 @@ function renderRankings(
           )}</span><span class="score">${p.score.toFixed(3)}</span>`;
         b.addEventListener('click', () => {
           const [lat, lon] = cellToLatLng(cells.h3[p.cell]);
-          hexMap.flyTo(lon, lat, 5);
+          hexMap.centerOn(lon, lat);
           select(p.cell);
         });
         li.append(b);

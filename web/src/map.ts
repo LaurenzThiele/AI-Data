@@ -21,6 +21,8 @@ export interface MapState {
 export interface HexMap {
   update(state: MapState): void;
   flyTo(lon: number, lat: number, zoom?: number): void;
+  /** Zoom in on a point and centre it in the part of the map the details panel leaves free. */
+  centerOn(lon: number, lat: number): void;
   fitBounds(west: number, south: number, east: number, north: number): void;
   resize(): void;
 }
@@ -188,6 +190,20 @@ export function createMap(
     },
     flyTo(lon, lat, zoom = 5) {
       map.flyTo({ center: [lon, lat], zoom, duration: 1200 });
+    },
+    centerOn(lon, lat) {
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      // Desktop: the details panel covers about 420 px on the right; mobile: up to 70 % at the bottom.
+      const offset: [number, number] = w > 760 ? [-Math.min(420, w / 2) / 2, 0] : [0, -h * 0.3];
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      map.flyTo({
+        center: [lon, lat],
+        zoom: Math.min(Math.max(map.getZoom(), 5), map.getMaxZoom()),
+        offset,
+        duration: reduce ? 0 : 900,
+        essential: false,
+      });
     },
     fitBounds(west, south, east, north) {
       const pad = Math.round(Math.min(container.clientWidth, container.clientHeight) * 0.1);
