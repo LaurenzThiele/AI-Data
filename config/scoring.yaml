@@ -7,12 +7,12 @@
 normalization: percentile   # percentile | minmax
 
 themes:
-  cooling:      {label: "Cool climate",        indicators: [t_mean, cdd]}
+  cooling:      {label: "Cool climate",        indicators: [t_mean, cdd, wetbulb]}
   energy:       {label: "Renewable resource",  indicators: [solar, wind]}
   carbon:       {label: "Grid carbon",         indicators: [carbon]}
-  grid:         {label: "Grid access",         indicators: [dist_settlement]}
-  water:        {label: "Water availability",  indicators: [aridity]}
-  hazard:       {label: "Natural hazards",     indicators: [seismic, flood]}
+  grid:         {label: "Grid access",         indicators: [dist_grid]}
+  water:        {label: "Water availability",  indicators: [aridity, water_stress]}
+  hazard:       {label: "Natural hazards",     indicators: [seismic, flood, cyclone]}
   connectivity: {label: "Connectivity",        indicators: [dist_ixp, dist_coast]}
   access:       {label: "Workforce & market",  indicators: [dist_city, pop_potential]}
   stability:    {label: "Political stability", indicators: [stability]}
@@ -32,10 +32,10 @@ constraints:
     value: 10.0          # >10 events/100 yr exceeding 0.05 g (≈ top 1.5 % of land)
     default: true
   - id: flood_extreme
-    label: Very high flood susceptibility
+    label: Very high flood exposure (> 80 % of the cell floods in a 100-year event)
     indicator: flood
     op: ">"
-    value: 0.45          # ≈ top 1.5 % of land
+    value: 0.8           # ≈ top 1.4 % of land
     default: true
   - id: hyper_arid
     label: Extreme water scarcity (aridity index < 0.03)
@@ -44,10 +44,10 @@ constraints:
     value: 0.03
     default: true
   - id: remote
-    label: No realistic grid access (> 250 km from any settlement)
-    indicator: dist_settlement
+    label: No realistic grid access (> 300 km from the predicted MV/HV grid)
+    indicator: dist_grid
     op: ">"
-    value: 250.0
+    value: 300.0         # ≈ 11 % of land: Canadian north, Siberia, outback, Sahel
     default: true
 
 presets:

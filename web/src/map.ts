@@ -1,16 +1,19 @@
 /** MapLibre basemap (self-contained GeoJSON, no API key) + deck.gl H3 hexagon overlay. */
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { H3HexagonLayer } from '@deck.gl/geo-layers';
+import { ScatterplotLayer } from '@deck.gl/layers';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import { EXCLUDED_COLOR, colorFor } from './colors';
+import type { AiSite } from './types';
 
 export interface MapState {
   scores: Float32Array;
   range: [number, number];
   selected: number | null;
   showExcluded: boolean;
+  showSites: boolean;
 }
 
 export interface HexMap {
@@ -25,6 +28,8 @@ export function createMap(
   h3: string[],
   onSelect: (i: number | null) => void,
   onHover: (i: number | null, x: number, y: number) => void,
+  sites: AiSite[] = [],
+  onSiteHover: (s: AiSite | null, x: number, y: number) => void = () => {},
 ): HexMap {
   const map = new maplibregl.Map({
     container,
@@ -32,13 +37,13 @@ export function createMap(
       version: 8,
       sources: { countries: { type: 'geojson', data: basemap } },
       layers: [
-        { id: 'ocean', type: 'background', paint: { 'background-color': '#0d1b2a' } },
-        { id: 'land', type: 'fill', source: 'countries', paint: { 'fill-color': '#22303f' } },
+        { id: 'ocean', type: 'background', paint: { 'background-color': '#eef0f0' } },
+        { id: 'land', type: 'fill', source: 'countries', paint: { 'fill-color': '#8f9693' } },
         {
           id: 'borders',
           type: 'line',
           source: 'countries',
-          paint: { 'line-color': '#c9d6e3', 'line-width': 0.6, 'line-opacity': 0.5 },
+          paint: { 'line-color': '#121417', 'line-width': 0.6, 'line-opacity': 0.35 },
         },
       ],
     },
@@ -59,7 +64,7 @@ export function createMap(
 
   function render(): void {
     if (!state) return;
-    const { scores, range, selected, showExcluded } = state;
+    const { scores, range, selected, showExcluded, showSites } = state;
     const [lo, hi] = range;
     const span = hi - lo || 1;
     const colors = new Uint8Array(indices.length * 4);
@@ -92,11 +97,33 @@ export function createMap(
               id: 'selected',
               data: [selected],
               getHexagon: (i) => h3[i],
-              filled: false,
+              filled: true,
+              getFillColor: [255, 194, 14, 255],
+              stroked: true,
+              getLineColor: [18, 20, 23, 255],
+              lineWidthMinPixels: 3,
+              extruded: false,
+            }),
+          ]
+        : []),
+      ...(showSites && sites.length
+        ? [
+            new ScatterplotLayer<AiSite>({
+              id: 'ai-sites',
+              data: sites,
+              getPosition: (d) => [d.lon, d.lat],
+              // Area proportional to power; unknown power drawn at the minimum size.
+              getRadius: (d) => Math.sqrt(Math.max(d.powerMw ?? 0, 1)),
+              radiusUnits: 'pixels',
+              radiusScale: 1.1,
+              radiusMinPixels: 3,
+              radiusMaxPixels: 20,
+              getFillColor: [18, 20, 23, 175],
               stroked: true,
               getLineColor: [255, 255, 255, 255],
-              lineWidthMinPixels: 2.5,
-              extruded: false,
+              lineWidthMinPixels: 1,
+              pickable: true,
+              onHover: (info) => onSiteHover(info.object ?? null, info.x, info.y),
             }),
           ]
         : []),

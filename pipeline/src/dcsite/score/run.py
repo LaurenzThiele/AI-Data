@@ -7,7 +7,6 @@ import logging
 import numpy as np
 import pandas as pd
 
-from dcsite.aggregate.zonal import nearest_distance_km
 from dcsite.config import load_registry, load_scoring
 from dcsite.layers.sources import read_populated_places
 from dcsite.paths import DOCS_DIR, PROCESSED_DIR, indicators_path, scores_path
@@ -19,16 +18,42 @@ RANKINGS_DIR = PROCESSED_DIR / "rankings"
 
 
 def nearest_place(table: pd.DataFrame, min_pop: float = 50_000) -> tuple[pd.Series, Array]:
-    """Name of the nearest Natural Earth place with ≥ ``min_pop`` people, and its distance."""
+    """Label each cell with a nearby Natural Earth place and its distance (km).
+
+    A place in the cell's own country is preferred, so a Uruguayan hexagon is not named after
+    Buenos Aires across the river. In order: a same-country place of ≥ ``min_pop`` within
+    100 km, any same-country place within 100 km, a same-country place of ≥ ``min_pop`` within
+    300 km, and finally the nearest place of ≥ ``min_pop`` anywhere.
+    """
     from sklearn.neighbors import BallTree
 
+    earth_km = 6371.0088
     places = read_populated_places()
-    places = places[places["pop"] >= min_pop].reset_index(drop=True)
-    tree = BallTree(np.deg2rad(places[["lat", "lon"]].to_numpy()), metric="haversine")
-    _, idx = tree.query(np.deg2rad(table[["lat", "lon"]].to_numpy()), k=1)
-    names = places["name"].to_numpy()[idx[:, 0]]
-    km = nearest_distance_km(table[["lat", "lon"]].to_numpy(), places[["lat", "lon"]].to_numpy())
-    return pd.Series(names, index=table.index), km
+    cells = np.deg2rad(table[["lat", "lon"]].to_numpy())
+    iso = table["iso3"].astype(str).to_numpy() if "iso3" in table else np.full(len(table), "")
+    names = np.empty(len(table), dtype=object)
+    km = np.full(len(table), np.inf)
+
+    def assign(cand: pd.DataFrame, rows: Array, max_km: float) -> None:
+        if len(cand) == 0 or len(rows) == 0:
+            return
+        tree = BallTree(np.deg2rad(cand[["lat", "lon"]].to_numpy()), metric="haversine")
+        dist, idx = tree.query(cells[rows], k=1)
+        d = dist[:, 0] * earth_km
+        ok = (d <= max_km) & np.isinf(km[rows])
+        names[rows[ok]] = cand["name"].to_numpy()[idx[ok, 0]]
+        km[rows[ok]] = d[ok]
+
+    big = places[places["pop"] >= min_pop]
+    for code, rows in pd.Series(np.arange(len(table))).groupby(iso):
+        rows_a = rows.to_numpy()
+        own = places[places["iso3"] == code]
+        assign(own[own["pop"] >= min_pop], rows_a, 100.0)
+        assign(own, rows_a, 100.0)
+        assign(own[own["pop"] >= min_pop], rows_a, 300.0)
+    rest = np.flatnonzero(np.isinf(km))
+    assign(big.reset_index(drop=True), rest, np.inf)
+    return pd.Series(names, index=table.index), km.astype("float32")
 
 
 def compute_scores(table: pd.DataFrame) -> pd.DataFrame:

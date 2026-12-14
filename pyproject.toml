@@ -1,6 +1,6 @@
 [project]
 name = "dcsite"
-version = "1.0.0"
+version = "1.1.0"
 description = "Global multi-criteria site-suitability index for AI data centres on an H3 grid."
 readme = "README.md"
 license = { text = "MIT" }
@@ -30,6 +30,7 @@ dependencies = [
     "pvlib>=0.16.1",
     "pyreadr>=0.5.9",
     "tabulate>=0.10.0",
+    "cdsapi>=0.7",
 ]
 
 [dependency-groups]

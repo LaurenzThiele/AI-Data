@@ -1,6 +1,6 @@
 /** Load the exported web assets (Parquet via hyparquet, JSON metadata). */
 import { parquetMetadata, parquetRead } from 'hyparquet';
-import type { Cells, Meta } from './types';
+import type { AiSite, Cells, Meta } from './types';
 
 const BASE = `${import.meta.env.BASE_URL}data/`;
 
@@ -14,6 +14,27 @@ export async function loadBasemap(): Promise<GeoJSON.FeatureCollection> {
   const res = await fetch(`${BASE}basemap.geojson`);
   if (!res.ok) throw new Error(`basemap.geojson: HTTP ${res.status}`);
   return (await res.json()) as GeoJSON.FeatureCollection;
+}
+
+type SiteRow = [string, string, string, number | null, number | null, string, string, number, number, number];
+
+/** Existing AI compute sites; an empty list if the file is missing (the overlay is optional). */
+export async function loadAiSites(): Promise<AiSite[]> {
+  const res = await fetch(`${BASE}ai_sites.json`);
+  if (!res.ok) return [];
+  const body = (await res.json()) as { sites: SiteRow[] };
+  return body.sites.map(([name, owner, country, powerMw, h100e, since, certainty, lon, lat, n]) => ({
+    name,
+    owner,
+    country,
+    powerMw,
+    h100e,
+    since,
+    certainty,
+    lon,
+    lat,
+    n,
+  }));
 }
 
 type Column = ArrayLike<unknown>;

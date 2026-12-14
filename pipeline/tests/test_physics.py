@@ -65,3 +65,19 @@ def test_cloud_transmittance_bounds():
 def test_haversine_known_distance():
     # London → Paris ≈ 344 km
     assert physics.haversine_km(51.5074, -0.1278, 48.8566, 2.3522) == pytest.approx(344, abs=3)
+
+
+def test_relative_humidity_limits() -> None:
+    assert physics.relative_humidity(20.0, 20.0) == pytest.approx(100.0)
+    # 30 °C air with a 20 °C dew point is about 55 % RH
+    assert physics.relative_humidity(30.0, 20.0) == pytest.approx(55.1, abs=0.5)
+    assert physics.relative_humidity(25.0, 30.0) == 100.0  # supersaturation clipped
+
+
+def test_wet_bulb_stull_reference_values() -> None:
+    # Stull (2011): T = 20 °C, RH = 50 % → Tw = 13.7 °C
+    assert physics.wet_bulb_stull(20.0, 50.0) == pytest.approx(13.7, abs=0.1)
+    # saturated air: wet bulb ≈ air temperature
+    assert physics.wet_bulb_stull(25.0, 99.0) == pytest.approx(25.0, abs=0.3)
+    tw = physics.wet_bulb_stull(np.array([30.0, 30.0]), np.array([30.0, 80.0]))
+    assert tw[0] < tw[1] < 30.0

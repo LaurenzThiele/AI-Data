@@ -2,7 +2,7 @@
 import { cellToLatLng } from 'h3-js';
 import { breakdownChart } from './chart';
 import { cssGradient } from './colors';
-import { loadBasemap, loadCells, loadMeta } from './data';
+import { loadAiSites, loadBasemap, loadCells, loadMeta } from './data';
 import { createMap, type HexMap } from './map';
 import {
   cellRank,
@@ -13,8 +13,9 @@ import {
   topPlaces,
   weightedScore,
 } from './scoring';
+import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
-import type { Cells, Meta } from './types';
+import type { AiSite, Cells, Meta } from './types';
 
 interface State {
   weights: Record<string, number>;
@@ -23,6 +24,7 @@ interface State {
   selected: number | null;
   scores: Float32Array;
   range: [number, number];
+  showSites: boolean;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -35,9 +37,10 @@ function escapeHtml(s: string): string {
 
 async function main(): Promise<void> {
   const loadingText = $('loading-text');
-  const [meta, basemap] = await Promise.all([loadMeta(), loadBasemap()]);
+  const [meta, basemap, sites] = await Promise.all([loadMeta(), loadBasemap(), loadAiSites()]);
   const cells = await loadCells(meta, (f) => {
     loadingText.textContent = `Loading 80,000 hexagons… ${Math.round(f * 100)} %`;
+    $('loading-bar').style.width = `${Math.round(f * 100)}%`;
   });
   const themes = themeScores(cells, meta.themes);
   const balanced = meta.presets.find((p) => p.id === 'balanced') ?? meta.presets[0];
@@ -48,9 +51,11 @@ async function main(): Promise<void> {
     selected: null,
     scores: new Float32Array(cells.n),
     range: [0, 1],
+    showSites: sites.length > 0,
   };
 
-  const hexMap = createMap($('map'), basemap, cells.h3, select, hover);
+  const hexMap = createMap($('map'), basemap, cells.h3, select, hover, sites, siteHover);
+  setupSites(sites, state, () => redraw(state.selected));
   $('legend').querySelector<HTMLElement>('.legend-bar')!.style.background = cssGradient();
 
   buildPresets(meta, state, recompute);
@@ -73,10 +78,11 @@ async function main(): Promise<void> {
     state.range = scoreRange(state.scores);
     const t1 = performance.now();
     renderRankings(meta, cells, state, hexMap, select);
-    hexMap.update({ scores: state.scores, range: state.range, selected: state.selected, showExcluded: true });
+    redraw(state.selected);
     $('leg-lo').textContent = state.range[0].toFixed(2);
     $('leg-hi').textContent = state.range[1].toFixed(2);
     if (state.selected !== null) renderDetail(meta, cells, themes, state);
+    renderReadout(meta, cells, state);
     $('perf').textContent = `scored ${cells.n.toLocaleString('en')} cells in ${(t1 - t0).toFixed(0)} ms`;
     syncPresetButtons(meta, state);
   }
@@ -85,8 +91,40 @@ async function main(): Promise<void> {
     state.selected = i;
     const panel = $('detail');
     panel.hidden = i === null;
-    hexMap.update({ scores: state.scores, range: state.range, selected: i, showExcluded: true });
+    redraw(i);
     if (i !== null) renderDetail(meta, cells, themes, state);
+    renderReadout(meta, cells, state);
+  }
+
+  function redraw(selected: number | null): void {
+    hexMap.update({
+      scores: state.scores,
+      range: state.range,
+      selected,
+      showExcluded: true,
+      showSites: state.showSites,
+    });
+  }
+
+  function siteHover(site: AiSite | null, x: number, y: number): void {
+    const tip = $('tooltip');
+    if (site === null) {
+      tip.hidden = true;
+      return;
+    }
+    const facts = [
+      site.powerMw !== null ? `${fmt(site.powerMw, 1)} MW` : null,
+      site.h100e !== null ? `${Math.round(site.h100e).toLocaleString('en')} H100e` : null,
+      site.since ? `operational ${site.since}` : null,
+    ].filter(Boolean);
+    tip.hidden = false;
+    tip.style.left = `${x + 14}px`;
+    tip.style.top = `${y + 14}px`;
+    tip.innerHTML = `<strong>${escapeHtml(site.name)}</strong><br>${escapeHtml(site.owner)} · ${escapeHtml(
+      site.country,
+    )}<br>${escapeHtml(facts.join(' · '))}${
+      site.n > 1 ? `<br><span class="muted">${site.n - 1} more Epoch entr${site.n > 2 ? 'ies' : 'y'} at this location</span>` : ''
+    }${site.certainty && site.certainty !== 'Confirmed' ? `<br><span class="muted">certainty: ${escapeHtml(site.certainty)}</span>` : ''}`;
   }
 
   function hover(i: number | null, x: number, y: number): void {
@@ -117,19 +155,66 @@ function buildPresets(meta: Meta, state: State, recompute: () => void): void {
     b.textContent = p.label.replace(' (equal weights)', '');
     b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
+      const from = { ...state.weights };
       state.weights = { ...p.weights };
       state.preset = p.id;
-      for (const [t, w] of Object.entries(p.weights)) {
-        const input = document.querySelector<HTMLInputElement>(`input[data-theme="${t}"]`);
-        if (input) {
-          input.value = String(w);
-          input.dispatchEvent(new Event('sync'));
-        }
-      }
       recompute();
+      slideFaders(from, p.weights);
     });
     box.append(b);
   }
+}
+
+/** The one choreographed moment: faders glide to a preset's weights (skipped under reduced motion). */
+function slideFaders(from: Record<string, number>, to: Record<string, number>): void {
+  const inputs = Object.keys(to)
+    .map((t) => [t, document.querySelector<HTMLInputElement>(`input[data-theme="${t}"]`)] as const)
+    .filter((x): x is readonly [string, HTMLInputElement] => x[1] !== null);
+  const set = (f: number) => {
+    for (const [t, input] of inputs) {
+      const a = from[t] ?? to[t];
+      const v = f >= 1 ? to[t] : a + (to[t] - a) * f;
+      input.value = String(v);
+      const out = input.parentElement?.querySelector('output');
+      if (out) out.textContent = String(f >= 1 ? to[t] : Math.round(v * 2) / 2);
+    }
+  };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return set(1);
+  const t0 = performance.now();
+  const ms = 420;
+  const ease = (x: number) => 1 - Math.pow(1 - x, 3);
+  const step = (now: number) => {
+    const f = Math.min(1, (now - t0) / ms);
+    set(f < 1 ? ease(f) : 1);
+    if (f < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function renderReadout(meta: Meta, cells: Cells, state: State): void {
+  const scored = state.scores.reduce((n, v) => (Number.isFinite(v) ? n + 1 : n), 0);
+  const preset = meta.presets.find((p) => p.id === state.preset);
+  const weights = preset ? `${preset.label.replace(' (equal weights)', '').toLowerCase()} weights` : 'your weights';
+  let i = state.selected;
+  let note: string;
+  if (i === null) {
+    const best = topPlaces(state.scores, cells.place, 1)[0];
+    if (!best) {
+      $('ro-score').textContent = '–';
+      $('ro-place').textContent = 'No hexagon is scored';
+      $('ro-note').textContent = 'Every theme weight is 0 or every cell is excluded.';
+      return;
+    }
+    i = best.cell;
+    note = `best hexagon of ${scored.toLocaleString('en')} scored, ${weights}`;
+  } else {
+    const rank = cellRank(state.scores, i);
+    note = rank ? `rank ${rank.toLocaleString('en')} of ${scored.toLocaleString('en')} scored, ${weights}` : 'excluded by an active constraint';
+  }
+  const s = state.scores[i];
+  $('ro-score').textContent = Number.isFinite(s) ? s.toFixed(3) : '–';
+  $('ro-place').textContent = `near ${meta.places[cells.place[i]]}, ${meta.countries[cells.country[i]]}`;
+  $('ro-note').textContent = note;
 }
 
 function syncPresetButtons(meta: Meta, state: State): void {
@@ -188,6 +273,23 @@ function buildConstraints(meta: Meta, state: State, recompute: () => void): void
     });
     box.append(row);
   }
+}
+
+function setupSites(sites: AiSite[], state: State, redraw: () => void): void {
+  const input = $<HTMLInputElement>('show-sites');
+  const row = $('sites-toggle');
+  if (!sites.length) {
+    row.hidden = true;
+    $('legend-sites').hidden = true;
+    return;
+  }
+  $('sites-count').textContent = sites.length.toLocaleString('en');
+  input.checked = state.showSites;
+  input.addEventListener('change', () => {
+    state.showSites = input.checked;
+    $('legend-sites').hidden = !input.checked;
+    redraw();
+  });
 }
 
 function buildTabs(): void {
@@ -265,19 +367,20 @@ function renderDetail(
     return v !== undefined && ({ '>': v > c.value, '<': v < c.value, '>=': v >= c.value, '<=': v <= c.value })[c.op];
   });
   const body = $('detail-body');
+  const stab = Math.round((cells.stab[i] / 255) * 100);
   body.innerHTML = `
-    <p class="eyebrow">Hexagon ${escapeHtml(cells.h3[i])} · ${lat.toFixed(2)}°, ${lon.toFixed(2)}°</p>
+    <p class="eyebrow">Hexagon ${escapeHtml(cells.h3[i])}, ${lat.toFixed(2)}°, ${lon.toFixed(2)}°</p>
     <h2>near ${escapeHtml(meta.places[cells.place[i]])}</h2>
     <p class="sub">${escapeHtml(meta.regions[cells.region[i]])}, ${escapeHtml(meta.countries[cells.country[i]])}</p>
-    <div class="kpis">
-      <div><span class="k">${Number.isFinite(s) ? s.toFixed(3) : '—'}</span><span class="l">score</span></div>
-      <div><span class="k">${rank ? `#${rank.toLocaleString('en')}` : '—'}</span><span class="l">of ${scored.toLocaleString('en')} cells</span></div>
-      <div><span class="k">${Math.round((cells.stab[i] / 255) * 100)}%</span><span class="l">top-5 % under random weights</span></div>
-    </div>
+    <div class="hero-metric"><span class="big">${Number.isFinite(s) ? s.toFixed(3) : '–'}</span><span class="lbl">score, 0 to 1</span></div>
+    <p class="support">${
+      rank ? `Rank ${rank.toLocaleString('en')} of ${scored.toLocaleString('en')} scored hexagons.` : 'Not ranked: excluded.'
+    } In the global top 5&nbsp;% under ${stab}&nbsp;% of 2,000 random weightings.</p>
     ${failing.length ? `<p class="warn">Excluded: ${failing.map((c) => escapeHtml(c.label)).join('; ')}</p>` : ''}
-    <h3>Factor breakdown</h3>
+    <h3>Theme scores</h3>
     <div id="chart"></div>
-    <h3>Raw indicator values</h3>
+    <p class="bars-note">Yellow marks the weakest theme you weight; grey themes have weight 0.</p>
+    <h3>Indicator values</h3>
     <table class="raw"><thead><tr><th>Indicator</th><th>Value</th><th title="Percentile among land cells; 100 = most favourable">Pct.</th></tr></thead><tbody>
     ${meta.layers
       .map(
@@ -286,14 +389,13 @@ function renderDetail(
         <td>${Math.round((cells.norm[l.id][i] / 255) * 100)}</td></tr>`,
       )
       .join('')}
-    </tbody></table>
-    <p class="muted small">Rank stability: share of 2,000 random weightings that place this cell in the global top 5 %.</p>`;
+    </tbody></table>`;
   const bars = meta.themes.map((t) => ({
     label: t.label,
     value: themes[t.id][i],
     weight: state.weights[t.id] ?? 0,
   }));
-  $('chart').append(breakdownChart(bars, Math.min(380, body.clientWidth || 340)));
+  $('chart').append(breakdownChart(bars));
 }
 
 function buildAbout(meta: Meta): void {
@@ -310,7 +412,7 @@ function buildAbout(meta: Meta): void {
       .map((l) => `<li><strong>${escapeHtml(l.name)}</strong> (${escapeHtml(l.units)}): ${escapeHtml(l.description)}</li>`)
       .join('')}</ul>
     <h3>Read with care</h3>
-    <p>Several inputs are proxies (solar, wind, flood, grid access) because the reference datasets were
+    <p>Some inputs are still proxies (connectivity, the coastal flood term, solar north of 65°N) because the reference datasets were
     not reachable from the build environment; weights are subjective, which is why rank stability is
     shown. See the methodology and limitations in the project repository (<code>docs/methodology.md</code>).</p>
     <h3>Data attribution</h3>

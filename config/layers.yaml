@@ -47,14 +47,6 @@ sources:
     year: "v5.1"
     homepage: https://www.naturalearthdata.com/
     substitute_for: GHSL population grid; MAP travel-time-to-cities (hosts blocked)
-  ne_rivers:
-    name: Natural Earth 1:10m rivers and lake centrelines
-    provider: Natural Earth
-    url: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_rivers_lake_centerlines.geojson
-    licence: Public domain
-    resolution: "1:10,000,000 vector"
-    year: "v5.1"
-    homepage: https://www.naturalearthdata.com/
   ne_coastline:
     name: Natural Earth 1:10m coastline
     provider: Natural Earth
@@ -71,24 +63,16 @@ sources:
     resolution: "1:10,000,000 vector"
     year: "v5.1"
     homepage: https://www.naturalearthdata.com/
-  era_interim_t2m:
-    name: ERA-Interim monthly mean 2 m air temperature (2005)
-    provider: ECMWF, redistributed in NCAR geocat-datafiles
-    url: https://raw.githubusercontent.com/NCAR/geocat-datafiles/main/netcdf_files/T2M_ERAINT_rectilinear_grid_2D.nc
-    licence: ECMWF ERA-Interim public dataset licence (attribution); repository Apache-2.0
-    resolution: "T255 Gaussian (~0.7°), monthly"
-    year: "2005"
-    homepage: https://github.com/NCAR/geocat-datafiles
-    substitute_for: ERA5-Land monthly (Copernicus CDS, login) / WorldClim 2.1 (host blocked)
-  era_interim_uvz:
-    name: ERA-Interim monthly mean wind (u, v) at 200/500/850 hPa, January and July
-    provider: ECMWF, redistributed in pydata/xarray-data
-    url: https://raw.githubusercontent.com/pydata/xarray-data/master/eraint_uvz.nc
-    licence: ECMWF ERA-Interim public dataset licence (attribution); repository Apache-2.0
-    resolution: "0.75°, Jan + Jul climatology"
-    year: "1979-2017 climatology"
-    homepage: https://github.com/pydata/xarray-data
-    substitute_for: Global Wind Atlas 100 m wind power density (host blocked)
+  era5_monthly:
+    name: ERA5 monthly averaged reanalysis on single levels, 1991–2020 climatology (2 m temperature, 2 m dew point, 10 m wind speed, orography)
+    provider: Copernicus Climate Change Service (C3S) / ECMWF, via the Climate Data Store API
+    url: https://cds.climate.copernicus.eu/api
+    builder: era5_climatology
+    file: era5_1991_2020_monthly_clim.nc
+    licence: CC-BY 4.0 (free CDS account and API key; accept the licence on the dataset page)
+    resolution: "0.25° (~28 km), monthly, 30-year mean"
+    year: "1991–2020"
+    homepage: https://cds.climate.copernicus.eu/datasets/reanalysis-era5-single-levels-monthly-means
   etopo5:
     name: ETOPO5 global relief (5 arc-minute)
     provider: NOAA NGDC, redistributed in NCAR geocat-datafiles
@@ -161,6 +145,59 @@ sources:
     year: "2026"
     homepage: https://github.com/Ringmast4r/Global-Data-Center-Map
     substitute_for: OpenStreetMap data_center features / PeeringDB (hosts blocked)
+  epoch_gpu_clusters:
+    name: Epoch AI GPU Clusters dataset (existing AI supercomputers with coordinates)
+    provider: Epoch AI
+    url: https://epoch.ai/data/gpu_clusters.csv
+    licence: Creative Commons Attribution (CC BY, per the dataset page); cite Epoch AI
+    resolution: "~480 clusters; site-level coordinates for about half, country centroids otherwise"
+    year: "2026 (continuously updated; snapshot pinned by checksum)"
+    homepage: https://epoch.ai/data/gpu-clusters
+    substitute_for: none (overlay and secondary validation set, not a scored indicator)
+
+  gsa_pvout:
+    name: Global Solar Atlas 2.0 — photovoltaic power potential (PVOUT), long-term yearly average
+    provider: World Bank Group / ESMAP, data by Solargis
+    url: https://api.globalsolaratlas.info/download/World/World_PVOUT_GISdata_LTAy_AvgDailyTotals_GlobalSolarAtlas-v2_GEOTIFF.zip
+    licence: CC BY 4.0
+    resolution: "30 arc-seconds (~1 km), 60°S–65°N"
+    year: "1994/1999/2007–2018 (region-dependent)"
+    homepage: https://globalsolaratlas.info/download/world
+  jrc_flood:
+    name: Global river flood hazard maps v2.1 (GloFAS), 100-year return period, depth classes → flooded share per 5′
+    provider: European Commission JRC / Copernicus Emergency Management Service
+    url: https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/CEMS-GLOFAS/flood_hazard/
+    builder: jrc_flood_share
+    file: jrc_flood_share_rp100_5min.tif
+    licence: CC BY 4.0 (copyright.txt; the README lists ODbL 1.0)
+    resolution: "3 arc-seconds (~90 m), 271 tiles; aggregated to 5′"
+    year: "v2.1.2 (2025)"
+    homepage: https://data.jrc.ec.europa.eu/collection/id-0054
+  aqueduct:
+    name: Aqueduct 4.0 water risk data — baseline annual water stress
+    provider: World Resources Institute
+    url: https://files.wri.org/aqueduct/aqueduct-4-0-water-risk-data.zip
+    licence: CC BY 4.0
+    resolution: "HydroBASINS level 6 × GADM admin-1 polygons"
+    year: "2023 (baseline 1979–2019)"
+    homepage: https://www.wri.org/data/aqueduct-global-maps-40-data
+  ibtracs:
+    name: IBTrACS v04r01 tropical cyclone best tracks, since 1980
+    provider: NOAA National Centers for Environmental Information
+    url: https://www.ncei.noaa.gov/data/international-best-track-archive-for-climate-stewardship-ibtracs/v04r01/access/csv/ibtracs.since1980.list.v04r01.csv
+    licence: Public domain (US Government work); cite Knapp et al. (2010)
+    resolution: "3-hourly track points"
+    year: "1980–present (complete seasons 1980–2025 used)"
+    homepage: https://www.ncei.noaa.gov/products/international-best-track-archive
+  gridfinder:
+    name: gridfinder predicted global medium- and high-voltage power grid
+    provider: Arderne et al. (2020), Scientific Data; via Zenodo
+    url: https://zenodo.org/api/records/3628142/files/grid.gpkg/content
+    file: grid.gpkg
+    licence: CC BY 4.0
+    resolution: "line network (derived from night-time lights and OpenStreetMap)"
+    year: "2020"
+    homepage: https://gridfinder.org/
 
 layers:
   # ---------------------------------------------------------------- cooling
@@ -171,10 +208,10 @@ layers:
     direction: lower_is_better
     method: raster_zonal
     raster: t_mean
-    sources: [era_interim_t2m, etopo5]
+    sources: [era5_monthly, etopo5]
     description: >
-      ERA-Interim 2 m temperature (2005 monthly means) bilinearly interpolated to 5′ and
-      downscaled with a 6.5 K/km lapse rate against ETOPO5 relief.
+      ERA5 1991–2020 mean 2 m temperature, bilinearly interpolated from 0.25° to 5′ and
+      downscaled with a 6.5 K/km lapse rate from ERA5 model orography to ETOPO5 relief.
   - id: cdd
     name: Cooling degree days (base 18 °C)
     theme: cooling
@@ -182,31 +219,44 @@ layers:
     direction: lower_is_better
     method: raster_zonal
     raster: cdd
-    sources: [era_interim_t2m, etopo5]
+    sources: [era5_monthly, etopo5]
     description: Sum over months of max(0, T_month − 18 °C) × days in month, from downscaled T.
+  - id: wetbulb
+    name: Warmest-month wet-bulb temperature
+    theme: cooling
+    units: "°C"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: wetbulb
+    sources: [era5_monthly, etopo5]
+    description: >
+      Wet-bulb temperature of the warmest month (Stull 2011) from downscaled ERA5 1991–2020
+      temperature and relative humidity derived from the ERA5 dew point. It sets the limit
+      for evaporative and free cooling: humid heat costs more to reject than dry heat.
   # ---------------------------------------------------------------- renewable energy
   - id: solar
-    name: Solar resource (all-sky GHI estimate)
+    name: Solar PV power potential (PVOUT)
     theme: energy
-    units: "kWh/m²/yr"
+    units: "kWh/kWp/yr"
     direction: higher_is_better
     method: raster_zonal
-    raster: solar_ghi
-    sources: [pvlib_linke, etopo5, gpcp]
+    raster: solar_pvout
+    sources: [gsa_pvout, pvlib_linke, etopo5, gpcp]
     description: >
-      Annual clear-sky GHI (Ineichen–Perez model, Linke turbidity climatology, elevation)
-      attenuated by a precipitation-based cloudiness factor. A heuristic proxy for PVOUT.
+      Global Solar Atlas long-term yearly PV output of a reference system, averaged to 5′.
+      North of 65°N (outside the atlas) a clear-sky × cloud GHI estimate is scaled to PVOUT
+      units by the median PVOUT/GHI ratio of 55–65°N.
   - id: wind
-    name: Wind resource (850 hPa mean wind speed)
+    name: Wind resource (10 m mean wind speed)
     theme: energy
     units: "m/s"
     direction: higher_is_better
     method: raster_zonal
-    raster: wind_850
-    sources: [era_interim_uvz]
+    raster: wind_10m
+    sources: [era5_monthly]
     description: >
-      Mean of January and July monthly-mean wind speed at 850 hPa (~1.5 km). A large-scale
-      proxy for hub-height wind resource; it misses local terrain effects.
+      ERA5 1991–2020 mean 10 m wind speed (mean of hourly speeds). Hub-height resource is
+      higher, but the ranking is similar; 0.25° misses ridge- and gap-scale effects.
   # ---------------------------------------------------------------- grid carbon
   - id: carbon
     name: Electricity carbon intensity
@@ -218,17 +268,18 @@ layers:
     sources: [owid_energy]
     description: Latest available national carbon intensity of electricity generation (Ember via OWID).
   # ---------------------------------------------------------------- grid access
-  - id: dist_settlement
-    name: Distance to nearest settlement (grid-access proxy)
+  - id: dist_grid
+    name: Distance to the medium/high-voltage grid
     theme: grid
     units: "km"
     direction: lower_is_better
     method: point_distance
-    points: populated_places
-    sources: [ne_populated_places]
+    points: grid_lines
+    sources: [gridfinder]
     description: >
-      Great-circle distance from the cell centre to the nearest Natural Earth populated place.
-      Proxy for transmission access, because open global grid data were unreachable.
+      Great-circle distance from the cell centre to the nearest line of the gridfinder
+      predicted medium- and high-voltage network (rasterised at 5′, so distances below
+      ~5 km are not resolved). 0 when a line crosses the cell.
   # ---------------------------------------------------------------- water
   - id: aridity
     name: Aridity index (P / PET)
@@ -237,10 +288,22 @@ layers:
     direction: higher_is_better
     method: raster_zonal
     raster: aridity
-    sources: [gpcp, era_interim_t2m, etopo5]
+    sources: [gpcp, era5_monthly, etopo5]
     description: >
       UNEP aridity index: annual precipitation (GPCP 1979–2010) divided by Thornthwaite
       potential evapotranspiration from downscaled monthly temperature.
+  - id: water_stress
+    name: Baseline water stress (Aqueduct 4.0)
+    theme: water
+    units: "score 0–5"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: water_stress
+    sources: [aqueduct]
+    description: >
+      Ratio of human water withdrawals to available renewable supply, scored 0 (low) to 5
+      (extremely high) per sub-basin; "arid and low water use" counts as 5. Complements
+      the purely physical aridity index with competition for water.
   # ---------------------------------------------------------------- hazards
   - id: seismic
     name: Seismic shaking frequency
@@ -254,16 +317,29 @@ layers:
       Rate of historical earthquakes (M≥5.5, 1965–2016) whose Joyner–Boore (1981) predicted
       PGA at the site exceeds 0.05 g, per 100 years.
   - id: flood
-    name: Flood susceptibility index
+    name: Flood exposure (100-year river flood share, low-lying coast)
     theme: hazard
-    units: "index 0–1"
+    units: "share 0–1"
     direction: lower_is_better
     method: raster_zonal
     raster: flood
-    sources: [ne_rivers, ne_coastline, etopo5, gpcp]
+    sources: [jrc_flood, ne_coastline, etopo5]
     description: >
-      Heuristic: proximity to major rivers combined with low height above the river and
-      wetness, plus low-lying coastal land (<10 m). Proxy for JRC flood hazard maps.
+      Per 5′ pixel, the larger of (a) the share of land inundated in a 1-in-100-year river
+      flood (JRC/Copernicus GloFAS hazard maps, 90 m) and (b) a coastal term for low-lying
+      land near the sea (exp(−d/10 km) × (10 m − z)/10 m), because the JRC maps cover
+      rivers only; averaged over the cell's land.
+  - id: cyclone
+    name: Tropical cyclone frequency (hurricane strength)
+    theme: hazard
+    units: "storms/100 yr"
+    direction: lower_is_better
+    method: raster_zonal
+    raster: cyclone
+    sources: [ibtracs]
+    description: >
+      Number of tropical cyclones at hurricane/typhoon strength (≥ 64 kt, 1-min sustained)
+      passing within 100 km, per 100 years (IBTrACS complete seasons 1980–2025).
   # ---------------------------------------------------------------- connectivity
   - id: dist_ixp
     name: Distance to nearest internet exchange PoP

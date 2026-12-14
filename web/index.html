@@ -5,60 +5,72 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Where on Earth should the next AI data centre go? An interactive, transparent global site-suitability index on an H3 grid." />
     <title>Global AI Data Centre Siting Index</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,5 90,27 90,73 50,95 10,73 10,27' fill='%2335b779'/></svg>" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,5 90,27 90,73 50,95 10,73 10,27' fill='%23FFC20E' stroke='%23121417' stroke-width='6'/></svg>" />
   </head>
   <body>
-    <a class="skip" href="#sidebar">Skip to controls</a>
+    <a class="skip" href="#console">Skip to controls</a>
     <div id="app">
-      <aside id="sidebar" aria-label="Controls and rankings">
-        <header class="brand">
-          <h1>AI Data Centre <br /><span>Siting Index</span></h1>
-          <p class="lede">Where on Earth should the next AI data centre go? Move the weights; the map and rankings update instantly.</p>
-          <button id="toggle-panel" class="sheet-toggle" aria-expanded="true" aria-controls="sidebar-body">Hide controls</button>
-        </header>
-        <div id="sidebar-body">
-          <section aria-labelledby="h-presets">
-            <h2 id="h-presets">Presets</h2>
-            <div id="presets" class="chips" role="group" aria-label="Weight presets"></div>
-          </section>
-          <section aria-labelledby="h-weights">
-            <h2 id="h-weights">Theme weights</h2>
-            <div id="weights"></div>
-          </section>
-          <section aria-labelledby="h-constraints">
-            <h2 id="h-constraints">Hard constraints</h2>
-            <div id="constraints"></div>
-          </section>
-          <section aria-labelledby="h-rank">
-            <h2 id="h-rank">Rankings</h2>
-            <div class="tabs" role="tablist" aria-label="Ranking type">
-              <button role="tab" id="tab-places" aria-selected="true" aria-controls="rank-places">Top 20 hotspots</button>
-              <button role="tab" id="tab-countries" aria-selected="false" aria-controls="rank-countries">Countries</button>
-            </div>
-            <ol id="rank-places" class="ranking" role="tabpanel" aria-labelledby="tab-places"></ol>
-            <ol id="rank-countries" class="ranking" role="tabpanel" aria-labelledby="tab-countries" hidden></ol>
-          </section>
-          <footer>
-            <button id="open-about" class="link">About &amp; methodology</button>
-            <span id="perf" class="muted" aria-live="polite"></span>
-          </footer>
-        </div>
-      </aside>
       <main id="map-wrap">
         <div id="map" role="application" aria-label="World map of suitability scores. Click a hexagon for details."></div>
-        <div id="legend" aria-hidden="true">
+        <div id="scrim" aria-hidden="true"></div>
+        <section id="readout" aria-live="polite" aria-label="Current result">
+          <p id="ro-score" class="ro-score">–</p>
+          <p id="ro-place" class="ro-place"></p>
+          <p id="ro-note" class="ro-note"></p>
+        </section>
+        <header id="masthead">
+          <h1>AI Data Centre <br />Siting Index</h1>
+          <p class="mast-sub">Where on Earth should the next AI data centre go?</p>
+          <button id="open-about" class="link">About the method</button>
+        </header>
+        <div id="legend">
           <div class="legend-title">Suitability score</div>
-          <div class="legend-bar"></div>
-          <div class="legend-labels"><span id="leg-lo">low</span><span id="leg-hi">high</span></div>
-          <div class="legend-excl"><i></i> excluded by constraints</div>
+          <div class="legend-bar" aria-hidden="true"></div>
+          <div class="legend-labels" aria-hidden="true"><span id="leg-lo">low</span><span id="leg-hi">high</span></div>
+          <div class="legend-excl" aria-hidden="true"><i></i> excluded by constraints</div>
+          <label class="legend-sites" id="sites-toggle" for="show-sites">
+            <input type="checkbox" id="show-sites" checked />
+            <i class="dot" aria-hidden="true"></i>
+            <span>Existing AI compute sites (<span id="sites-count">–</span>, Epoch AI)</span>
+          </label>
+          <span id="legend-sites" hidden></span>
         </div>
         <div id="tooltip" role="status" hidden></div>
-        <div id="loading" role="status" aria-live="polite"><div class="spinner"></div><span id="loading-text">Loading 80,000 hexagons…</span></div>
+        <div id="loading" role="status" aria-live="polite">
+          <span id="loading-text">Loading 80,000 hexagons…</span>
+          <div class="progress"><i id="loading-bar"></i></div>
+        </div>
+        <aside id="detail" aria-label="Hexagon details" hidden>
+          <button id="close-detail" class="close" aria-label="Close details">×</button>
+          <div id="detail-body"></div>
+        </aside>
       </main>
-      <aside id="detail" aria-label="Cell details" hidden>
-        <button id="close-detail" class="close" aria-label="Close details">×</button>
-        <div id="detail-body"></div>
-      </aside>
+      <section id="console" aria-label="Controls and rankings" tabindex="-1">
+        <button id="toggle-panel" class="sheet-toggle" aria-expanded="true" aria-controls="sidebar-body">Hide controls</button>
+        <div id="sidebar-body" class="console-body">
+          <div class="col col-presets">
+            <h2 id="h-presets">Preset</h2>
+            <div id="presets" class="presets" role="group" aria-labelledby="h-presets"></div>
+            <h2 id="h-constraints">Exclude</h2>
+            <div id="constraints"></div>
+          </div>
+          <div class="col col-weights">
+            <h2 id="h-weights">Weights</h2>
+            <div id="weights" class="faders" role="group" aria-labelledby="h-weights"></div>
+          </div>
+          <div class="col col-rank">
+            <div class="tabs" role="tablist" aria-label="Ranking type">
+              <button role="tab" id="tab-places" aria-selected="true" aria-controls="rank-places">Best hexagons</button>
+              <button role="tab" id="tab-countries" aria-selected="false" aria-controls="rank-countries">Countries</button>
+            </div>
+            <div class="rank-scroll">
+              <ol id="rank-places" class="ranking" role="tabpanel" aria-labelledby="tab-places"></ol>
+              <ol id="rank-countries" class="ranking" role="tabpanel" aria-labelledby="tab-countries" hidden></ol>
+            </div>
+            <p id="perf" class="perf" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
     </div>
     <dialog id="about" aria-labelledby="about-title">
       <form method="dialog"><button class="close" aria-label="Close">×</button></form>

@@ -15,7 +15,7 @@ export const VIRIDIS: [number, number, number][] = Array.from({ length: 256 }, (
   return [0, 1, 2].map((c) => Math.round(a[c] + (b[c] - a[c]) * f)) as [number, number, number];
 });
 
-export const EXCLUDED_COLOR: [number, number, number, number] = [120, 128, 140, 110];
+export const EXCLUDED_COLOR: [number, number, number, number] = [200, 196, 189, 235];
 
 export function colorFor(t: number): [number, number, number] {
   const i = Math.max(0, Math.min(255, Math.round(t * 255)));

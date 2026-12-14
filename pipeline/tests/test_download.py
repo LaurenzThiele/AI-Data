@@ -74,3 +74,20 @@ def test_package_url_resolves_inside_installed_package() -> None:
     assert path.exists()
     with pytest.raises(FileNotFoundError):
         download._package_path("package://pvlib/data/does-not-exist.h5")
+
+
+def test_zip_member_extraction(raw_dir: Path) -> None:
+    import zipfile
+
+    (raw_dir / "z").mkdir()
+    with zipfile.ZipFile(raw_dir / "z" / "bundle.zip", "w") as zf:
+        zf.writestr("inner/data.tif", b"tiff-bytes")
+    src = _source("https://example.org/bundle.zip", member="inner/data.tif")
+    out = download.fetch_source("z", src, {}, record=False)
+    assert out.name == "data.tif" and out.read_bytes() == b"tiff-bytes"
+
+
+def test_explicit_file_name_overrides_url() -> None:
+    src = _source("https://zenodo.org/api/records/1/files/grid.gpkg/content")
+    assert src.filename == "content"
+    assert src.model_copy(update={"file": "grid.gpkg"}).filename == "grid.gpkg"

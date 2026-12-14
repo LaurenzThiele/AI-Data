@@ -1,6 +1,6 @@
 # Web data format
 
-`make export` (`dcsite export`) writes three static files to `web/public/data/`. The web app
+`make export` (`dcsite export`) writes four static files to `web/public/data/`. The web app
 loads them at startup and needs no server-side code. Total size is **≈ 8.9 MB**; the export
 fails if it goes over the 15 MB budget.
 
@@ -9,6 +9,7 @@ fails if it goes over the 15 MB budget.
 | `cells.parquet` | ≈ 7.2 MB | one row per land H3 cell (81,723 cells at resolution 4) |
 | `meta.json` | ≈ 0.1 MB | layers, themes, presets, constraints, lookup tables, attribution |
 | `basemap.geojson` | ≈ 1.6 MB | Natural Earth admin-0 countries, simplified (0.04°), 3-decimal coordinates |
+| `ai_sites.json` | ≈ 14 kB | existing AI compute sites for the map overlay (Epoch AI GPU clusters) |
 
 ## `cells.parquet`
 
@@ -44,6 +45,24 @@ There is one `n_` and one `v_` column for each `meta.layers[].id`.
   "attribution": [..]
 }
 ```
+
+## `ai_sites.json`
+
+Epoch AI GPU clusters that have site-level coordinates. Clusters that Epoch places at a country
+centroid, including every Chinese cluster in the public, anonymised dataset, are left out. Entries at
+the same coordinates (build phases of one site) are merged into the one with the most compute,
+and `n` counts the merged entries. The app treats the file as optional: if it is missing, the
+overlay toggle is hidden.
+
+```json
+{
+  "source": "Epoch AI, Data on GPU Clusters (CC BY)",
+  "fields": ["name", "owner", "country", "power_mw", "h100e", "since", "certainty", "lon", "lat", "n"],
+  "sites": [["xAI Colossus Memphis Phase 3", "xAI", "United States of America", 352.4, 275796, "2025-07", "Confirmed", -90.1185, 35.0692, 3], ..]
+}
+```
+
+`power_mw` and `h100e` may be `null`; `since` is `YYYY-MM` or empty.
 
 ## Recomputing the score in the browser
 

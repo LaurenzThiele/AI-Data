@@ -20,6 +20,7 @@
 | 5 Web export | ✅ 8.9 MB, format doc, data-check page, tests |
 | 6 Web app | ✅ map, presets, sliders, constraints, rankings, detail, mobile; CI + Pages workflow |
 | 7 Polish | ✅ README case study, screenshots + GIF, badges, 54 tests (48 % cov) |
+| 9 v1.1 data upgrades | ✅ ERA5, GSA, JRC flood, Aqueduct, IBTrACS, gridfinder, Epoch AI overlay; AUC 0.88 |
 | 8 Final audit | ✅ clean clone: `uv sync --frozen && make all` exit 0 (~9 min); all committed docs/figures regenerate byte-identical |
 
 ## Phase 1 acceptance criteria
@@ -27,7 +28,7 @@
 - tests cover grid + aggregation; QA figure per layer in `docs/figures/`; summary stats table
 
 ## Next step
-Done: PR into main opened. Tag v1.0.0 exists locally only: the session proxy refuses tag pushes (403), so tag the merge commit on main. Also enable GitHub Pages (Source: GitHub Actions) after merge.
+v1.1 is built (ERA5 1991–2020 complete; rasters → layers → score → validate → export → docs rerun on 2026-12-12). README findings, methodology numbers and screenshots are updated. Remaining: merge this branch into `main` to deploy via Pages (user action), and tag v1.1.0 on the merge commit (tag pushes are refused by the session proxy).
 
 ## Open issues
 - Network allowlist is restrictive (only package registries, raw.githubusercontent.com).

@@ -7,6 +7,7 @@ Each producer is registered by name in :data:`PRODUCERS` and referenced from
 
 from __future__ import annotations
 
+import itertools
 import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -16,9 +17,9 @@ import numpy as np
 import rasterio
 from rasterio.transform import from_origin
 from scipy.interpolate import RegularGridInterpolator
-from scipy.ndimage import uniform_filter
 from sklearn.neighbors import BallTree
 
+from dcsite.download import source_path
 from dcsite.layers import physics, sources
 from dcsite.paths import INTERIM_DIR
 from dcsite.types import Array
@@ -140,17 +141,24 @@ class FieldCache:
         return self.get("relief", lambda: sources.read_etopo5()[0])
 
     def t_monthly(self) -> Array:
-        """Lapse-rate downscaled monthly temperature (°C), shape (12, lat, lon)."""
+        """Lapse-rate downscaled ERA5 monthly temperature (°C), shape (12, lat, lon)."""
 
         def _f() -> Array:
-            t, lat, lon = sources.read_era_t2m()
-            z = self.elevation()
-            # Model-scale orography ≈ ETOPO5 smoothed to the ERA-Interim spacing (~0.75°).
-            z_coarse = interp_to(block_mean(z, 9), MEDIUM_LAT_075, MEDIUM_LON_075, FINE)
-            t_fine = interp_to(t, lat, lon, FINE)
-            return physics.lapse_rate_adjust(t_fine, z[None], z_coarse[None])
+            t, lat, lon = sources.read_era5_climatology("t2m")
+            return physics.lapse_rate_adjust(
+                interp_to(t, lat, lon, FINE), self.elevation()[None], self.era5_orography()[None]
+            )
 
         return self.get("t_monthly", _f)
+
+    def era5_orography(self) -> Array:
+        """ERA5 model orography (m) interpolated to the fine grid, ocean clipped to 0."""
+
+        def _f() -> Array:
+            z, lat, lon = sources.read_era5_climatology("z")
+            return np.maximum(interp_to(z, lat, lon, FINE), 0.0)
+
+        return self.get("era5_orography", _f)
 
     def precip_monthly(self) -> Array:
         """GPCP monthly climatology (mm/day) on the fine grid."""
@@ -160,10 +168,6 @@ class FieldCache:
             return np.maximum(interp_to(p, lat, lon, FINE), 0.0)
 
         return self.get("precip_monthly", _f)
-
-
-MEDIUM_LAT_075 = -90.0 + (np.arange(240) + 0.5) * 0.75
-MEDIUM_LON_075 = -180.0 + (np.arange(480) + 0.5) * 0.75
 
 
 # ---------------------------------------------------------------------- producers
@@ -187,10 +191,30 @@ def produce_aridity(cache: FieldCache) -> tuple[Array, TargetGrid]:
     return np.clip(ai, 0.0, 5.0), FINE
 
 
-def produce_wind_850(cache: FieldCache) -> tuple[Array, TargetGrid]:
-    """850 hPa mean wind speed (m/s)."""
-    w, lat, lon = sources.read_era_wind850()
-    return interp_to(w, lat, lon, FINE), FINE
+def produce_wetbulb(cache: FieldCache) -> tuple[Array, TargetGrid]:
+    """Wet-bulb temperature of the warmest month (°C), the limit for evaporative cooling.
+
+    Relative humidity comes from ERA5 monthly T and dew point at native resolution and is
+    interpolated to 5′; the wet bulb then uses the downscaled temperature (Stull 2011).
+    Temperatures are clipped to the fit's −20…50 °C range; below −20 °C the exact value
+    does not matter for ranking.
+    """
+    t, lat, lon = sources.read_era5_climatology("t2m")
+    td, _, _ = sources.read_era5_climatology("d2m")
+    rh_native = physics.relative_humidity(t, td)
+    t_fine = cache.t_monthly()
+    warmest = np.full(t_fine.shape[1:], -np.inf)
+    for month in range(12):
+        rh = np.clip(interp_to(rh_native[month], lat, lon, FINE), 0.0, 100.0)
+        tw = physics.wet_bulb_stull(np.clip(t_fine[month], -20.0, 50.0), rh)
+        np.maximum(warmest, tw, out=warmest)
+    return warmest, FINE
+
+
+def produce_wind_10m(cache: FieldCache) -> tuple[Array, TargetGrid]:
+    """ERA5 1991–2020 mean 10 m wind speed (m/s)."""
+    w, lat, lon = sources.read_era5_climatology("si10")
+    return interp_to(w.mean(axis=0), lat, lon, FINE), FINE
 
 
 def produce_solar_ghi(cache: FieldCache) -> tuple[Array, TargetGrid]:
@@ -274,8 +298,6 @@ def _line_vertices(source_id: str, max_scalerank: int | None, spacing_deg: float
     """Densified (lat, lon) vertices of a line dataset."""
     import geopandas as gpd
 
-    from dcsite.download import source_path
-
     gdf = gpd.read_file(source_path(source_id))
     if max_scalerank is not None and "scalerank" in gdf:
         gdf = gdf[gdf["scalerank"] <= max_scalerank]
@@ -291,46 +313,136 @@ def nearest_km(points_latlon: Array, targets_latlon: Array) -> tuple[Array, Arra
     return dist[:, 0] * physics.EARTH_RADIUS_KM, idx[:, 0]
 
 
+def warp_to_fine(path: str | Path, scale: float = 1.0) -> Array:
+    """Area-average any EPSG:4326 raster onto the 5′ grid (lat ascending, NaN = nodata)."""
+    from rasterio.warp import Resampling, reproject
+
+    dst = np.full((round(180 / FINE.step), round(360 / FINE.step)), np.nan, dtype="float32")
+    with rasterio.open(path) as src:
+        reproject(
+            rasterio.band(src, 1),
+            dst,
+            dst_transform=from_origin(-180.0, 90.0, FINE.step, FINE.step),
+            dst_crs="EPSG:4326",
+            resampling=Resampling.average,
+            dst_nodata=np.nan,
+        )
+    return np.flipud(dst).astype("float64") * scale
+
+
 def produce_flood(cache: FieldCache) -> tuple[Array, TargetGrid]:
-    """Heuristic flood susceptibility (0–1) on the 5′ grid (land pixels only)."""
+    """Flood exposure (0–1) on the 5′ grid: max(river, coastal), land pixels only.
+
+    River: share of the pixel inundated in a 1-in-100-year river flood (JRC / Copernicus
+    EMS GloFAS hazard maps, 90 m, see :mod:`dcsite.floodmaps`). Coastal: low-lying land near
+    the sea, exp(−d_coast / 10 km) × (10 m − z) / 10 m, because the JRC maps cover rivers
+    only and storm surge would otherwise be invisible.
+    """
     relief = cache.relief()
     lat2, lon2 = FINE.mesh()
     land = relief > 0
+    river = np.nan_to_num(warp_to_fine(source_path("jrc_flood")), nan=0.0)
     pts = np.column_stack([lat2[land], lon2[land]])
-    z = relief[land]
-
-    rivers = _line_vertices("ne_rivers", max_scalerank=8, spacing_deg=0.02)
-    d_river, idx = nearest_km(pts, rivers)
-    # Elevation of the river vertex, from the smoothed relief to dampen 5′ noise.
-    zs = uniform_filter(np.maximum(relief, 0.0), size=3, mode="wrap")
-    ri = np.clip(((rivers[:, 0] + 90.0) * 12).astype(int), 0, 2159)
-    rj = np.clip(((rivers[:, 1] + 180.0) * 12).astype(int), 0, 4319)
-    dz = np.maximum(z - zs[ri, rj][idx], 0.0)
-    p_annual = np.sum(cache.precip_monthly() * physics.DAYS_IN_MONTH.reshape(12, 1, 1), axis=0)[
-        land
-    ]
-    wet = p_annual / (p_annual + 500.0)
-    f_river = np.exp(-d_river / 15.0) * np.exp(-dz / 25.0) * (0.4 + 0.6 * wet)
-
     coast = _line_vertices("ne_coastline", max_scalerank=None, spacing_deg=0.05)
     d_coast, _ = nearest_km(pts, coast)
-    f_coast = np.exp(-d_coast / 10.0) * np.clip((10.0 - z) / 10.0, 0.0, 1.0)
-
+    f_coast = np.exp(-d_coast / 10.0) * np.clip((10.0 - relief[land]) / 10.0, 0.0, 1.0)
     out = np.full(relief.shape, np.nan)
-    out[land] = np.maximum(f_river, f_coast)
-    # Sea pixels stay NaN (nodata) so coastal cells average over land only; cells with no
-    # ETOPO5 land pixel at all (tiny islands) are gap-filled from H3 neighbours later.
+    out[land] = np.maximum(river[land], f_coast)
+    # Sea pixels stay NaN so coastal cells average over land only.
     return out, FINE
+
+
+def produce_solar_pvout(cache: FieldCache) -> tuple[Array, TargetGrid]:
+    """Photovoltaic power potential (kWh/kWp/yr) from the Global Solar Atlas, 5′ mean.
+
+    PVOUT covers 60°S–65°N. North of its coverage the clear-sky × cloud GHI estimate
+    (:func:`produce_solar_ghi`) is converted to PVOUT units with the median PVOUT/GHI
+    ratio of 55–65°N, where both exist.
+    """
+    pvout = warp_to_fine(sources.pvout_path(), scale=365.25)
+    ghi, grid = produce_solar_ghi(cache)
+    ghi_fine = interp_to(ghi, grid.lat, grid.lon, FINE)
+    lat2, _ = FINE.mesh()
+    band = (lat2 >= 55.0) & (lat2 <= 65.0) & np.isfinite(pvout) & (ghi_fine > 0)
+    ratio = float(np.median(pvout[band] / ghi_fine[band]))
+    log.info("solar: PVOUT/GHI ratio %.3f from %d pixels at 55–65°N", ratio, int(band.sum()))
+    fill = (lat2 > 64.9) & ~np.isfinite(pvout)
+    pvout[fill] = ghi_fine[fill] * ratio
+    return pvout, FINE
+
+
+def produce_water_stress(cache: FieldCache) -> tuple[Array, TargetGrid]:
+    """Aqueduct 4.0 baseline water stress score (0–5) rasterised to the 5′ grid."""
+    from rasterio.features import rasterize
+
+    gdf = sources.read_aqueduct_baseline().dropna(subset=["bws"])
+    shapes = zip(gdf.geometry, gdf["bws"].astype("float32"), strict=True)
+    ny, nx = round(180 / FINE.step), round(360 / FINE.step)
+    raster = rasterize(
+        shapes,
+        out_shape=(ny, nx),
+        transform=from_origin(-180.0, 90.0, FINE.step, FINE.step),
+        fill=np.nan,
+        dtype="float32",
+    )
+    return np.flipud(raster).astype("float64"), FINE
+
+
+CYCLONE_SEASONS = (1980, 2025)  # complete seasons in the IBTrACS since-1980 file
+CYCLONE_RADIUS_KM = 100.0
+
+
+def produce_cyclone(cache: FieldCache) -> tuple[Array, TargetGrid]:
+    """Hurricane-strength (≥ 64 kt) tropical cyclones passing within 100 km, per 100 years.
+
+    Each storm counts once per pixel however many of its track points are nearby. Track
+    points (3-hourly, ≤ ~70 km apart at typical speeds) are densified to ≤ 25 km first so a
+    fast storm cannot skip a pixel.
+    """
+    df = sources.read_ibtracs(min_wind_kt=64.0)
+    first, last = CYCLONE_SEASONS
+    df = df[(df["year"] >= first) & (df["year"] <= last)]
+    lat2, lon2 = MEDIUM.mesh()
+    tree = BallTree(np.deg2rad(np.column_stack([lat2.ravel(), lon2.ravel()])), metric="haversine")
+    counts = np.zeros(lat2.size)
+    radius = CYCLONE_RADIUS_KM / physics.EARTH_RADIUS_KM
+    for _, track in df.groupby("sid", sort=False):
+        pts = _densify_track(track[["lat", "lon"]].to_numpy(), max_step_km=25.0)
+        hits = tree.query_radius(np.deg2rad(pts), r=radius)
+        touched = np.unique(np.concatenate(hits)) if len(hits) else np.array([], dtype=int)
+        counts[touched] += 1.0
+    years = last - first + 1
+    return (counts / years * 100.0).reshape(lat2.shape), MEDIUM
+
+
+def _densify_track(latlon: Array, max_step_km: float) -> Array:
+    """Insert points along each track segment so consecutive points are ≤ ``max_step_km``."""
+    if len(latlon) < 2:
+        return latlon
+    out = [latlon[:1]]
+    for a, b in itertools.pairwise(latlon):
+        dlon = ((b[1] - a[1] + 180.0) % 360.0) - 180.0  # shortest way across the antimeridian
+        dist = float(physics.haversine_km(a[0], a[1], b[0], b[1]))
+        n = max(int(np.ceil(dist / max_step_km)), 1)
+        t = np.arange(1, n + 1)[:, None] / n
+        seg = np.column_stack([a[0] + t[:, 0] * (b[0] - a[0]), a[1] + t[:, 0] * dlon])
+        seg[:, 1] = ((seg[:, 1] + 180.0) % 360.0) - 180.0
+        out.append(seg)
+    return np.vstack(out)
 
 
 PRODUCERS: dict[str, Callable[[FieldCache], tuple[Array, TargetGrid]]] = {
     "t_mean": produce_t_mean,
     "cdd": produce_cdd,
     "aridity": produce_aridity,
-    "wind_850": produce_wind_850,
+    "wind_10m": produce_wind_10m,
+    "wetbulb": produce_wetbulb,
     "solar_ghi": produce_solar_ghi,
+    "solar_pvout": produce_solar_pvout,
     "seismic": produce_seismic,
     "flood": produce_flood,
+    "water_stress": produce_water_stress,
+    "cyclone": produce_cyclone,
 }
 
 
