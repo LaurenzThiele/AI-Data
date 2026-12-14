@@ -23,28 +23,29 @@ export function themeScores(cells: Cells, themes: ThemeMeta[]): Record<string, F
   return out;
 }
 
-const OPS: Record<ConstraintMeta['op'], (a: number, b: number) => boolean> = {
-  '>': (a, b) => a > b,
-  '<': (a, b) => a < b,
-  '>=': (a, b) => a >= b,
-  '<=': (a, b) => a <= b,
-};
-
-/** Boolean mask (1 = excluded) for the active constraints. */
+/** Boolean mask (1 = excluded) for the active constraints, from the precomputed bits. */
 export function exclusionMask(
   cells: Cells,
   constraints: ConstraintMeta[],
   active: ReadonlySet<string>,
 ): Uint8Array {
+  let bits = 0;
+  constraints.forEach((c, k) => {
+    if (active.has(c.id)) bits |= 1 << k;
+  });
   const mask = new Uint8Array(cells.n);
-  for (const c of constraints) {
-    if (!active.has(c.id)) continue;
-    const values = cells.raw[c.indicator];
-    if (!values) continue;
-    const op = OPS[c.op];
-    for (let i = 0; i < cells.n; i++) if (op(values[i], c.value)) mask[i] = 1;
-  }
+  if (bits) for (let i = 0; i < cells.n; i++) mask[i] = cells.excl[i] & bits ? 1 : 0;
   return mask;
+}
+
+/** Constraints (of the active ones) that cell i fails. */
+export function failedConstraints<C extends { id: string }>(
+  cells: Cells,
+  constraints: C[],
+  active: ReadonlySet<string>,
+  i: number,
+): C[] {
+  return constraints.filter((c, k) => active.has(c.id) && (cells.excl[i] >> k) & 1);
 }
 
 /** Weighted score in [0, 1]; NaN where excluded. Throws if every weight is zero. */

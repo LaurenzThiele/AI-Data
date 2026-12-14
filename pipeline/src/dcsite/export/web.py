@@ -1,12 +1,14 @@
-"""Export compact web assets: one Parquet table of cells plus a JSON metadata file.
+"""Export compact web assets: two Parquet tables of cells plus JSON metadata.
 
 Format (documented in ``docs/web-data-format.md``):
 
-* ``cells.parquet`` (snappy): one row per land cell
+* ``cells.parquet`` (snappy): one row per land cell, everything the first render needs
     - ``h3`` (string), ``c`` country index, ``r`` region index, ``p`` place index (uint16)
     - ``n_<id>``: normalised indicator score × 255 (uint8; 255 = most favourable)
-    - ``v_<id>``: raw indicator value (float32) for detail panels and constraint toggles
     - ``stab``: Monte Carlo top-5 % share × 255 (uint8)
+    - ``x``: bit k set where the cell fails constraint k of ``meta.constraints`` (uint8)
+* ``cells_values.parquet`` (snappy): same rows and order, loaded after the map is up
+    - ``v_<id>``: raw indicator value (float32) for the details panel
 * ``meta.json``: layers, themes, presets, constraints, lookup tables, attribution.
 
 Scoring is recomputed in the browser from ``n_*`` (theme means → weighted sum), so weight
@@ -154,8 +156,11 @@ def write_basemap(out_dir: Path, tolerance_deg: float = 0.04) -> Path:
     gdf = gpd.read_file(source_path("ne_countries"), columns=["NAME"])
     gdf["geometry"] = gdf.geometry.make_valid().simplify(tolerance_deg, preserve_topology=True)
     gdf = gdf[~gdf.geometry.is_empty]
-    path = out_dir / "basemap.geojson"
+    # Served as .json: GitHub Pages gzips application/json, not necessarily geo+json.
+    (out_dir / "basemap.geojson").unlink(missing_ok=True)
+    path = out_dir / "basemap.json"
     gdf.to_file(path, driver="GeoJSON", COORDINATE_PRECISION=3)
+    write_compact_json(path)
     return path
 
 
@@ -274,14 +279,68 @@ def count_data_centres(scored: pd.DataFrame, countries: list[str], res: int) -> 
     return [int(v) for v in counts]
 
 
+def round_significant(values: np.ndarray, digits: int = 4) -> np.ndarray:
+    """Round to ``digits`` significant digits (NaN and 0 unchanged) and return float32.
+
+    Far finer than any source dataset, and repeated values let Parquet dictionary-encode the
+    column, which halves the values file.
+    """
+    a = np.asarray(values, dtype="float64")
+    out = a.copy()
+    m = np.isfinite(a) & (a != 0)
+    scale = 10.0 ** (digits - 1 - np.floor(np.log10(np.abs(a[m]))))
+    out[m] = np.round(a[m] * scale) / scale
+    return out.astype("float32")
+
+
+_OPS = {">": np.greater, "<": np.less, ">=": np.greater_equal, "<=": np.less_equal}
+
+
+def split_web_tables(
+    table: pd.DataFrame, constraints: list[dict[str, object]]
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Split the cell table into what the first render needs and the raw values.
+
+    The core table drops the ``v_*`` columns (about 70 % of the bytes) and gains ``x``, a
+    bitmask with bit k set where the cell fails constraint k (in ``meta.constraints`` order),
+    so exclusions work before the values arrive. NaN never fails a constraint, as in the
+    browser. The values table keeps the row order, is rounded to 4 significant digits (the
+    bitmask uses the unrounded values) and is loaded after the map is up.
+    """
+    if len(constraints) > 8:
+        raise ValueError("the x bitmask holds at most 8 constraints")
+    bits = np.zeros(len(table), dtype="uint8")
+    for k, c in enumerate(constraints):
+        values = table[f"v_{c['indicator']}"].to_numpy(dtype="float64")
+        with np.errstate(invalid="ignore"):
+            fails = _OPS[str(c["op"])](values, float(str(c["value"])))
+        bits |= np.where(fails, np.uint8(1 << k), np.uint8(0))
+    value_cols = [col for col in table.columns if col.startswith("v_")]
+    core = table.drop(columns=value_cols)
+    core["x"] = bits
+    rounded = {col: round_significant(table[col].to_numpy()) for col in value_cols}
+    value_table = pd.DataFrame(rounded)
+    return core, value_table
+
+
+def write_compact_json(path: Path) -> None:
+    """Rewrite a JSON file without insignificant whitespace."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def export_web(res: int = 4, out_dir: Path = WEB_DATA_DIR) -> dict[str, int]:
-    """Write ``cells.parquet`` and ``meta.json``; returns file sizes in bytes."""
+    """Write ``cells.parquet``, ``cells_values.parquet`` and ``meta.json``; returns sizes."""
     scored = pd.read_parquet(scores_path(res))
     table, meta = build_web_tables(scored)
+    constraints = meta["constraints"]
+    assert isinstance(constraints, list)
+    core, values = split_web_tables(table, constraints)
     out_dir.mkdir(parents=True, exist_ok=True)
-    table.to_parquet(
-        out_dir / "cells.parquet", index=False, compression="snappy", row_group_size=len(table)
-    )
+    for name, frame in (("cells.parquet", core), ("cells_values.parquet", values)):
+        frame.to_parquet(
+            out_dir / name, index=False, compression="snappy", row_group_size=len(frame)
+        )
     write_basemap(out_dir)
     countries = meta["countries"]
     assert isinstance(countries, list)

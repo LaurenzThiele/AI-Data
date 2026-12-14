@@ -1,5 +1,5 @@
 /** Minimal loader page: verifies the exported assets parse and match docs/web-data-format.md. */
-import { loadCells, loadMeta } from "./data";
+import { loadCells, loadMeta, loadValues } from "./data";
 import { cellRank, exclusionMask, themeScores, weightedScore } from "./scoring";
 
 const out = document.getElementById("out") as HTMLElement;
@@ -10,8 +10,8 @@ function row(label: string, value: string, ok = true): string {
 
 async function main(): Promise<void> {
   const t0 = performance.now();
-  const meta = await loadMeta();
-  const cells = await loadCells(meta);
+  const [meta, cells] = await Promise.all([loadMeta(), loadCells()]);
+  Object.assign(cells.raw, await loadValues());
   const tLoad = performance.now() - t0;
   const rows: string[] = [];
   rows.push(
@@ -39,6 +39,27 @@ async function main(): Promise<void> {
       "country indices in range",
       badIdx === 0 ? "yes" : `${badIdx} out of range`,
       badIdx === 0,
+    ),
+  );
+  // The precomputed exclusion bits must agree with the raw values they were derived from.
+  let bitMismatch = 0;
+  meta.constraints.forEach((c, k) => {
+    const v = cells.raw[c.indicator];
+    if (!v) return;
+    const cmp = { ">": (a: number) => a > c.value, "<": (a: number) => a < c.value, ">=": (a: number) => a >= c.value, "<=": (a: number) => a <= c.value }[c.op];
+    // Values are rounded to 4 significant digits; the bits come from the exact values, so a
+    // cell within rounding distance of the threshold may legitimately disagree.
+    const band = Math.abs(c.value) * 5e-4;
+    for (let i = 0; i < cells.n; i++) {
+      if (Math.abs(v[i] - c.value) <= band) continue;
+      if (cmp(v[i]) !== Boolean((cells.excl[i] >> k) & 1)) bitMismatch++;
+    }
+  });
+  rows.push(
+    row(
+      "exclusion bits match values",
+      bitMismatch === 0 ? "yes" : `${bitMismatch} mismatches`,
+      bitMismatch === 0,
     ),
   );
   const balanced = meta.presets[0];

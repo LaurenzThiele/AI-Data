@@ -17,7 +17,7 @@
 | 2 All indicators | ✅ 14 indicators, 100 % coverage, QA figures |
 | 3 Scoring | ✅ 5 presets, constraints, rankings, tests |
 | 4 Validation + sensitivity | ✅ AUC 0.90, MC 2000, notebook, methodology |
-| 5 Web export | ✅ 8.9 MB, format doc, data-check page, tests |
+| 5 Web export | ✅ 6.2 MB (1.9 MB before first render), format doc, data-check page, tests |
 | 6 Web app | ✅ map, presets, sliders, constraints, rankings, detail, mobile; CI + Pages workflow |
 | 7 Polish | ✅ README case study, screenshots + GIF, badges, 54 tests (48 % cov) |
 | 9 v1.1 data upgrades | ✅ ERA5, GSA, JRC flood, Aqueduct, IBTrACS, gridfinder, Epoch AI overlay; AUC 0.88 |
