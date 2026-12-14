@@ -74,10 +74,12 @@ export interface Cells {
   place: Uint16Array;
   /** Normalised indicator scores, 0–255 (255 = most favourable). */
   norm: Record<string, Uint8Array>;
-  /** Raw indicator values in their native units. */
+  /** Raw indicator values in their native units; empty until cells_values.parquet loads. */
   raw: Record<string, Float32Array>;
   /** Share of Monte Carlo weightings placing the cell in the global top 5 %, 0–255. */
   stab: Uint8Array;
+  /** Bit k set where the cell fails constraint k of meta.constraints. */
+  excl: Uint8Array;
 }
 
 /** Existing AI compute site (Epoch AI GPU clusters with site-level coordinates). */

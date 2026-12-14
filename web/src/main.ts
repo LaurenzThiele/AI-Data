@@ -2,11 +2,12 @@
 import { cellToLatLng } from 'h3-js';
 import { breakdownChart } from './chart';
 import { cssGradient } from './colors';
-import { loadAiSites, loadBasemap, loadCells, loadCountryNotes, loadMeta } from './data';
+import { loadAiSites, loadBasemap, loadCells, loadCountryNotes, loadMeta, loadValues } from './data';
 import { createMap, type HexMap } from './map';
 import {
   cellRank,
   exclusionMask,
+  failedConstraints,
   groupThemeProfile,
   rankGroups,
   rankWithin,
@@ -41,16 +42,17 @@ function escapeHtml(s: string): string {
 
 async function main(): Promise<void> {
   const loadingText = $('loading-text');
-  const [meta, basemap, sites, notes] = await Promise.all([
+  // All downloads start at once; cells.parquet does not wait for the metadata.
+  const [meta, basemap, sites, notes, cells] = await Promise.all([
     loadMeta(),
     loadBasemap(),
     loadAiSites(),
     loadCountryNotes(),
+    loadCells((f) => {
+      loadingText.textContent = `Loading 80,000 hexagons… ${Math.round(f * 100)} %`;
+      $('loading-bar').style.width = `${Math.round(f * 100)}%`;
+    }),
   ]);
-  const cells = await loadCells(meta, (f) => {
-    loadingText.textContent = `Loading 80,000 hexagons… ${Math.round(f * 100)} %`;
-    $('loading-bar').style.width = `${Math.round(f * 100)}%`;
-  });
   const themes = themeScores(cells, meta.themes);
   const balanced = meta.presets.find((p) => p.id === 'balanced') ?? meta.presets[0];
   const state: State = {
@@ -65,9 +67,10 @@ async function main(): Promise<void> {
   };
 
   // A click on a hexagon zooms in and centres it next to the details panel.
+  // Select first: on phones opening the panel tucks the controls away and resizes the map.
   const pick = (i: number | null): void => {
-    if (i !== null) centerCell(i);
     select(i);
+    if (i !== null) centerCell(i);
   };
   const hexMap = createMap($('map'), basemap, cells.h3, cells.country, pick, hover, sites, siteHover);
   function centerCell(i: number): void {
@@ -89,7 +92,7 @@ async function main(): Promise<void> {
     ['tab-exclude', 'pane-exclude'],
   ]);
   buildAbout(meta);
-  setupSheet(hexMap);
+  const sheet = setupSheet(hexMap);
   buildCountryPicker(meta, cells, setFocus);
   $('close-detail').addEventListener('click', closePanel);
   document.addEventListener('keydown', (e) => {
@@ -110,15 +113,16 @@ async function main(): Promise<void> {
     $('clear-focus').hidden = index === null;
     $('tab-places').textContent = index === null ? 'Best hexagons' : `Best in ${meta.countries[index]}`;
     $('tab-places').click();
+    renderRankings(meta, cells, state, hexMap, select, setFocus);
+    redraw(null);
+    renderPanel();
+    renderReadout(meta, cells, state);
+    // After renderPanel: the map may have been resized for the panel.
     if (index === null) hexMap.flyTo(10, 30, 1.4);
     else {
       const b = countryBounds(cells, index);
       if (b) hexMap.fitBounds(...b);
     }
-    renderRankings(meta, cells, state, hexMap, select, setFocus);
-    redraw(null);
-    renderPanel();
-    renderReadout(meta, cells, state);
   }
 
   function renderPanel(): void {
@@ -129,12 +133,17 @@ async function main(): Promise<void> {
     } else if (state.focus !== null) {
       panel.hidden = false;
       renderCountry(meta, cells, themes, state, sites, notes, (i) => {
-        centerCell(i);
         select(i);
+        centerCell(i);
       });
     } else {
       panel.hidden = true;
     }
+    // Phones: the panel takes the bottom of the screen and the map shrinks above it.
+    const was = $('app').classList.contains('panel-open');
+    $('app').classList.toggle('panel-open', !panel.hidden);
+    sheet.panelOpen(!panel.hidden);
+    if (was === panel.hidden) hexMap.resize();
   }
 
   function recompute(): void {
@@ -212,6 +221,13 @@ async function main(): Promise<void> {
 
   recompute();
   $('loading').hidden = true;
+  // Raw indicator values are only shown in the details panel: fetch them after the map is up.
+  loadValues()
+    .then((raw) => {
+      Object.assign(cells.raw, raw);
+      if (state.selected !== null) renderPanel();
+    })
+    .catch((err: unknown) => console.error('cells_values.parquet', err));
 }
 
 function buildPresets(meta: Meta, state: State, recompute: () => void): void {
@@ -411,9 +427,9 @@ function renderRankings(
             meta.countries[cells.country[p.cell]],
           )}</span><span class="score">${p.score.toFixed(3)}</span>`;
         b.addEventListener('click', () => {
+          select(p.cell);
           const [lat, lon] = cellToLatLng(cells.h3[p.cell]);
           hexMap.centerOn(lon, lat);
-          select(p.cell);
         });
         li.append(b);
         return li;
@@ -453,11 +469,8 @@ function renderDetail(
   const rank = cellRank(state.scores, i);
   const scored = state.scores.reduce((n, v) => (Number.isFinite(v) ? n + 1 : n), 0);
   const [lat, lon] = cellToLatLng(cells.h3[i]);
-  const failing = meta.constraints.filter((c) => {
-    if (!state.active.has(c.id)) return false;
-    const v = cells.raw[c.indicator]?.[i];
-    return v !== undefined && ({ '>': v > c.value, '<': v < c.value, '>=': v >= c.value, '<=': v <= c.value })[c.op];
-  });
+  const failing = failedConstraints(cells, meta.constraints, state.active, i);
+  const haveValues = meta.layers.every((l) => cells.raw[l.id]);
   const body = $('detail-body');
   const stab = Math.round((cells.stab[i] / 255) * 100);
   const backTo = state.focus !== null ? meta.countries[state.focus] : null;
@@ -482,11 +495,12 @@ function renderDetail(
     <div id="chart"></div>
     <p class="bars-note">Yellow marks the weakest theme you weight; grey themes have weight 0.</p>
     <h3>Indicator values</h3>
-    <table class="raw"><thead><tr><th>Indicator</th><th>Value</th><th title="Percentile among land cells; 100 = most favourable">Pct.</th></tr></thead><tbody>
+    ${haveValues ? '' : '<p class="bars-note">Loading indicator values…</p>'}
+    <table class="raw"${haveValues ? '' : ' hidden'}><thead><tr><th>Indicator</th><th>Value</th><th title="Percentile among land cells; 100 = most favourable">Pct.</th></tr></thead><tbody>
     ${meta.layers
       .map(
         (l) => `<tr><td title="${escapeHtml(l.description)}">${escapeHtml(l.name)}</td>
-        <td>${fmt(cells.raw[l.id][i])} <span class="unit">${escapeHtml(l.units)}</span></td>
+        <td>${haveValues ? fmt(cells.raw[l.id][i]) : ''} <span class="unit">${escapeHtml(l.units)}</span></td>
         <td>${Math.round((cells.norm[l.id][i] / 255) * 100)}</td></tr>`,
       )
       .join('')}
@@ -656,17 +670,49 @@ function buildAbout(meta: Meta): void {
     <p class="small muted">Version ${escapeHtml(meta.version)}. Code MIT-licensed.</p>`;
 }
 
-function setupSheet(hexMap: HexMap): void {
+interface Sheet {
+  /** Tell the sheet whether the details or country panel is open (phones tuck it away). */
+  panelOpen(open: boolean): void;
+}
+
+/** The control console: collapsible everywhere; on phones also tabbed, one section at a time. */
+function setupSheet(hexMap: HexMap): Sheet {
   const btn = $('toggle-panel');
-  btn.addEventListener('click', () => {
-    const body = $('sidebar-body');
-    const open = body.hidden;
+  const body = $('sidebar-body');
+  const phone = window.matchMedia('(max-width: 760px)');
+  let tucked = false; // collapsed by panelOpen, to be restored when the panel closes
+  function setOpen(open: boolean): void {
+    if (body.hidden === !open) return;
     body.hidden = !open;
     $('app').classList.toggle('panel-hidden', !open);
     btn.setAttribute('aria-expanded', String(open));
     btn.textContent = open ? 'Hide controls' : 'Show controls';
     hexMap.resize();
+  }
+  btn.addEventListener('click', () => {
+    tucked = false;
+    setOpen(body.hidden);
   });
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.sheet-tabs [data-pane]'));
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      body.dataset.pane = tab.dataset.pane;
+      for (const t of tabs) t.setAttribute('aria-selected', String(t === tab));
+      tucked = false;
+      setOpen(true);
+    });
+  }
+  return {
+    panelOpen(open) {
+      if (open && phone.matches && !body.hidden) {
+        tucked = true;
+        setOpen(false);
+      } else if (!open && tucked) {
+        tucked = false;
+        setOpen(true);
+      }
+    },
+  };
 }
 
 main().catch((err: unknown) => {

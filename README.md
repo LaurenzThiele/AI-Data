@@ -105,7 +105,7 @@ flowchart LR
         A[exactextract zonal stats<br/>+ point/line distances]
         S[Normalise → themes →<br/>constraints → weighted score]
         V[ROC AUC · Monte Carlo<br/>rank stability · correlation]
-        X[Web export<br/>Parquet + JSON, 8.9 MB]
+        X[Web export<br/>Parquet + JSON, 6.2 MB]
     end
     subgraph Web["Static web app (GitHub Pages)"]
         M[MapLibre + deck.gl<br/>H3HexagonLayer]
@@ -164,7 +164,8 @@ flowchart LR
   Indonesia builds, where?" even when the national score is modest.
 - **Click any hexagon** for a detail panel with a factor chart, raw values with units and
   percentiles, its rank, and its rank stability under random weights.
-- **Methodology and attribution dialog, keyboard-accessible controls, mobile layout.** The
+- **Methodology and attribution dialog, keyboard-accessible controls, phone layout** with
+  tabbed controls and a split screen for details. The
   basemap is bundled GeoJSON, so there is no API key and no third-party tile server.
 
 <table>

@@ -162,6 +162,8 @@ table.raw td:last-child, table.raw th:last-child { text-align: right; }
 }
 .sheet-toggle:hover { background: var(--room); }
 #app.panel-hidden { grid-template-rows: minmax(0, 1fr) auto; }
+.sheet-head { display: contents; }
+.sheet-head .sheet-tabs { display: none; }
 
 .col-presets { display: flex; flex-direction: column; }
 .col-presets .tabs { margin-right: 0; }
@@ -261,30 +263,43 @@ dialog code { background: var(--stone); padding: 1px 4px; border-radius: 3px; }
 }
 
 @media (max-width: 760px) {
-  :root { --fs-display: 56px; }
-  #app { grid-template-rows: minmax(0, 1fr) auto; }
-  #scrim { height: 150px; }
-  #readout { right: var(--s4); top: var(--s3); max-width: 44vw; }
-  #readout .ro-place { font-size: var(--fs-body); margin-top: var(--s2); }
+  :root { --fs-display: 40px; --sheet-h: 40dvh; }
+  #app, #app.panel-hidden { grid-template-rows: minmax(0, 1fr) auto; }
+  #scrim { height: 120px; }
+  #readout { right: var(--s3); top: var(--s3); max-width: 42vw; }
+  #readout .ro-place { font-size: var(--fs-small); margin-top: var(--s1); }
   #readout .ro-note { display: none; }
-  #masthead { left: var(--s4); top: var(--s3); max-width: 52vw; }
+  #masthead { left: var(--s3); top: var(--s3); max-width: 54vw; }
   #masthead h1 { font-size: 18px; }
   .mast-sub { display: none; }
-  #legend { width: 176px; left: var(--s2); bottom: var(--s2); padding: var(--s2); }
+  #legend { width: 156px; left: var(--s2); bottom: var(--s2); padding: var(--s2); font-size: 11px; }
+  #legend .legend-title { font-size: 11px; }
   .legend-excl { display: none; }
-  #console { max-height: 50vh; overflow-y: auto; }
-  .console-body { display: block; height: auto; }
-  .col { border-right: 0; border-bottom: 1px solid var(--hair); padding: var(--s3) var(--s4); overflow: visible; }
-  .col:last-child { padding-right: 0; }
+  /* Pinch zooms on phones; the buttons only cover the map. */
+  .maplibregl-ctrl-bottom-right { display: none; }
+
+  /* Console: a bottom sheet with one section at a time. */
+  .sheet-head { display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-bottom: 1px solid var(--hair); }
+  .sheet-head .sheet-tabs { display: flex; flex: 1; margin: 0; }
+  .sheet-tabs button { min-height: 40px; }
   .sheet-toggle {
-    position: static; transform: none; z-index: auto;
-    display: block; margin: var(--s2) var(--s4) 0 auto; background: var(--room); border: 1px solid var(--hair);
-    border-radius: var(--r-sm); padding: 8px 12px; font-size: var(--fs-small); font-weight: 600; cursor: pointer; min-height: 40px;
+    position: static; transform: none; z-index: auto; flex: none;
+    background: var(--room); border: 1px solid var(--hair); border-radius: var(--r-sm);
+    padding: 6px 10px; font-size: var(--fs-cap); font-weight: 600; min-height: 40px;
   }
+  .console-body { display: block; height: var(--sheet-h); overflow: hidden; }
+  .console-body .col { display: none; height: 100%; border: 0; padding: var(--s3) var(--s3) var(--s3); overflow-y: auto; }
+  .console-body[data-pane='presets'] .col-presets,
+  .console-body[data-pane='weights'] .col-weights,
+  .console-body[data-pane='rank'] .col-rank { display: flex; flex-direction: column; }
+  .console-body[data-pane='weights'] .col-weights { display: block; }
+  .col:last-child { padding-right: var(--s3); }
+  .col-weights > h2 { display: none; }
   .presets { grid-template-columns: 1fr 1fr; }
   .chip, .tabs button { min-height: 44px; }
-  .focus-bar { margin-right: var(--s4); }
+  .focus-bar { margin-right: 0; }
   .focus-bar input { height: 44px; font-size: 16px; }
+  .tabs { margin-right: 0; }
   .cta { min-height: 44px; }
   .ranking li > button { min-height: 52px; }
   .faders { grid-template-columns: 1fr; gap: 0; }
@@ -296,10 +311,19 @@ dialog code { background: var(--stone); padding: 1px 4px; border-radius: 3px; }
   .slider input[type='range']::-moz-range-track { width: auto; height: 4px; }
   .slider input[type='range']::-webkit-slider-thumb { width: 10px; height: 24px; margin-left: 0; margin-top: -10px; }
   .slider input[type='range']::-moz-range-thumb { width: 10px; height: 24px; }
-  .rank-scroll { overflow: visible; }
-  #detail { left: var(--s2); right: var(--s2); top: auto; bottom: var(--s2); width: auto; max-height: 70%; padding: var(--s4); }
+  .rank-scroll { overflow-y: auto; }
+  #perf { display: none; }
+
+  /* Details / country panel: the bottom 55 % of the screen, with the map shrunk above it, so
+     nothing selected hides behind the panel. */
+  #app.panel-open #map { bottom: 55%; }
+  #detail {
+    left: 0; right: 0; top: 45%; bottom: 0; width: auto; max-width: none; padding: var(--s4);
+    border-radius: 12px 12px 0 0; border-width: 1px 0 0; box-shadow: 0 -6px 24px rgba(18, 20, 23, 0.12);
+  }
+  #app.panel-open #legend { display: none; }
   #detail h2 { font-size: 24px; }
-  .hero-metric .big { font-size: 56px; }
+  .hero-metric .big { font-size: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

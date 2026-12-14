@@ -6,6 +6,8 @@
     <meta name="description" content="Where on Earth should the next AI data centre go? An interactive, transparent global site-suitability index on an H3 grid." />
     <title>Global AI Data Centre Siting Index</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,5 90,27 90,73 50,95 10,73 10,27' fill='%23FFC20E' stroke='%23121417' stroke-width='6'/></svg>" />
+    <!-- Start the 1.9 MB cell table while the 2 MB script bundle downloads and parses. -->
+    <link rel="preload" href="data/cells.parquet" as="fetch" crossorigin />
   </head>
   <body>
     <a class="skip" href="#console">Skip to controls</a>
@@ -45,8 +47,15 @@
         </aside>
       </main>
       <section id="console" aria-label="Controls and rankings" tabindex="-1">
-        <button id="toggle-panel" class="sheet-toggle" aria-expanded="true" aria-controls="sidebar-body">Hide controls</button>
-        <div id="sidebar-body" class="console-body">
+        <div class="sheet-head">
+          <div class="sheet-tabs tabs" role="tablist" aria-label="Control sections">
+            <button role="tab" data-pane="presets" aria-selected="true" aria-controls="sidebar-body">Setup</button>
+            <button role="tab" data-pane="weights" aria-selected="false" aria-controls="sidebar-body">Weights</button>
+            <button role="tab" data-pane="rank" aria-selected="false" aria-controls="sidebar-body">Ranking</button>
+          </div>
+          <button id="toggle-panel" class="sheet-toggle" aria-expanded="true" aria-controls="sidebar-body">Hide controls</button>
+        </div>
+        <div id="sidebar-body" class="console-body" data-pane="presets">
           <div class="col col-presets">
             <div class="tabs" role="tablist" aria-label="Preset or exclusions">
               <button role="tab" id="tab-presets" aria-selected="true" aria-controls="pane-presets">Preset</button>

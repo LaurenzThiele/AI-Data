@@ -193,9 +193,9 @@ export function createMap(
     },
     centerOn(lon, lat) {
       const w = container.clientWidth;
-      const h = container.clientHeight;
-      // Desktop: the details panel covers about 420 px on the right; mobile: up to 70 % at the bottom.
-      const offset: [number, number] = w > 760 ? [-Math.min(420, w / 2) / 2, 0] : [0, -h * 0.3];
+      // Desktop: the details panel covers about 420 px on the right. Phones: the panel sits
+      // below the map, which is then the visible area.
+      const offset: [number, number] = w > 760 ? [-Math.min(420, w / 2) / 2, 0] : [0, 0];
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       map.flyTo({
         center: [lon, lat],
@@ -207,14 +207,15 @@ export function createMap(
     },
     fitBounds(west, south, east, north) {
       const pad = Math.round(Math.min(container.clientWidth, container.clientHeight) * 0.1);
-      // On wide screens the country panel covers the right edge: keep the country clear of it.
+      // The country panel covers the right edge on wide screens: keep the country clear of it.
+      // On phones it sits below the map instead.
       const panel = container.clientWidth > 760 ? 420 : 0;
       map.fitBounds(
         [
           [west, south],
           [east, north],
         ],
-        { padding: { top: pad + 90, bottom: pad, left: pad, right: pad + panel }, maxZoom: 5.5, duration: 1200 },
+        { padding: { top: pad + 70, bottom: pad, left: pad, right: pad + panel }, maxZoom: 5.5, duration: 1200 },
       );
     },
     resize() {

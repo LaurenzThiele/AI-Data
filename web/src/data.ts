@@ -11,8 +11,8 @@ export async function loadMeta(): Promise<Meta> {
 }
 
 export async function loadBasemap(): Promise<GeoJSON.FeatureCollection> {
-  const res = await fetch(`${BASE}basemap.geojson`);
-  if (!res.ok) throw new Error(`basemap.geojson: HTTP ${res.status}`);
+  const res = await fetch(`${BASE}basemap.json`);
+  if (!res.ok) throw new Error(`basemap.json: HTTP ${res.status}`);
   return (await res.json()) as GeoJSON.FeatureCollection;
 }
 
@@ -54,10 +54,13 @@ export async function loadCountryNotes(): Promise<CountryNotes> {
 
 type Column = ArrayLike<unknown>;
 
-/** Read every column of cells.parquet into typed arrays. */
-export async function loadCells(meta: Meta, onProgress?: (f: number) => void): Promise<Cells> {
-  const res = await fetch(`${BASE}cells.parquet`);
-  if (!res.ok || !res.body) throw new Error(`cells.parquet: HTTP ${res.status}`);
+/** Download a single-row-group Parquet file and return its row count and columns. */
+async function readParquet(
+  name: string,
+  onProgress?: (f: number) => void,
+): Promise<{ n: number; columns: Record<string, Column> }> {
+  const res = await fetch(`${BASE}${name}`);
+  if (!res.ok || !res.body) throw new Error(`${name}: HTTP ${res.status}`);
   const total = Number(res.headers.get('content-length')) || 0;
   const reader = res.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -90,17 +93,19 @@ export async function loadCells(meta: Meta, onProgress?: (f: number) => void): P
       }
     },
   });
-  const n = Number(metadata.num_rows);
+  return { n: Number(metadata.num_rows), columns };
+}
+
+/**
+ * Load cells.parquet: everything the first render needs. Raw indicator values come later
+ * from {@link loadValues}; until then `raw` is empty.
+ */
+export async function loadCells(onProgress?: (f: number) => void): Promise<Cells> {
+  const { n, columns } = await readParquet('cells.parquet', onProgress);
   const u8 = (name: string) => Uint8Array.from(columns[name] as ArrayLike<number>);
   const u16 = (name: string) => Uint16Array.from(columns[name] as ArrayLike<number>);
-  const f32 = (name: string) => Float32Array.from(columns[name] as ArrayLike<number>);
   const norm: Record<string, Uint8Array> = {};
-  const raw: Record<string, Float32Array> = {};
-  for (const layer of meta.layers) {
-    norm[layer.id] = u8(`n_${layer.id}`);
-    raw[layer.id] = f32(`v_${layer.id}`);
-  }
-  if (columns.v_ice_fraction) raw.ice_fraction = f32('v_ice_fraction');
+  for (const name of Object.keys(columns)) if (name.startsWith('n_')) norm[name.slice(2)] = u8(name);
   return {
     n,
     h3: Array.from(columns.h3 as ArrayLike<string>),
@@ -108,7 +113,18 @@ export async function loadCells(meta: Meta, onProgress?: (f: number) => void): P
     region: u16('r'),
     place: u16('p'),
     norm,
-    raw,
+    raw: {},
     stab: u8('stab'),
+    excl: u8('x'),
   };
+}
+
+/** Load cells_values.parquet: raw indicator values keyed by layer id, same row order. */
+export async function loadValues(): Promise<Record<string, Float32Array>> {
+  const { columns } = await readParquet('cells_values.parquet');
+  const raw: Record<string, Float32Array> = {};
+  for (const name of Object.keys(columns)) {
+    if (name.startsWith('v_')) raw[name.slice(2)] = Float32Array.from(columns[name] as ArrayLike<number>);
+  }
+  return raw;
 }

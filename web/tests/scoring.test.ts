@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   cellRank,
   exclusionMask,
+  failedConstraints,
   groupThemeProfile,
   rankGroups,
   rankWithin,
@@ -26,6 +27,8 @@ function cells(): Cells {
     },
     raw: { x: new Float32Array([1, 5, 10, 20]) },
     stab: new Uint8Array(4),
+    // bit 0: x > 8; bit 1: x < 2
+    excl: new Uint8Array([2, 0, 1, 1]),
   };
 }
 
@@ -52,6 +55,16 @@ describe('exclusionMask', () => {
     expect([...exclusionMask(cells(), cs, new Set(['hi']))]).toEqual([0, 0, 1, 1]);
     expect([...exclusionMask(cells(), cs, new Set(['hi', 'lo']))]).toEqual([1, 0, 1, 1]);
     expect([...exclusionMask(cells(), cs, new Set())]).toEqual([0, 0, 0, 0]);
+  });
+
+  it('lists the active constraints a cell fails', () => {
+    const cs = [
+      { id: 'hi', label: '', indicator: 'x', op: '>' as const, value: 8, default: true },
+      { id: 'lo', label: '', indicator: 'x', op: '<' as const, value: 2, default: true },
+    ];
+    expect(failedConstraints(cells(), cs, new Set(['hi', 'lo']), 0).map((c) => c.id)).toEqual(['lo']);
+    expect(failedConstraints(cells(), cs, new Set(['hi']), 0)).toEqual([]);
+    expect(failedConstraints(cells(), cs, new Set(['hi']), 3).map((c) => c.id)).toEqual(['hi']);
   });
 });
 
