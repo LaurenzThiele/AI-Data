@@ -65,13 +65,15 @@ export function createMap(
 
   const indices = Array.from({ length: h3.length }, (_, i) => i);
   let state: MapState | null = null;
+  let colors = new Uint8Array(0);
+  let hovered: number | null = null;
 
-  function render(): void {
+  function recolor(): void {
     if (!state) return;
-    const { scores, range, selected, showExcluded, showSites, focus } = state;
+    const { scores, range, showExcluded, focus } = state;
     const [lo, hi] = range;
     const span = hi - lo || 1;
-    const colors = new Uint8Array(indices.length * 4);
+    colors = new Uint8Array(indices.length * 4);
     for (let i = 0; i < indices.length; i++) {
       const s = scores[i];
       let c: number[];
@@ -83,6 +85,17 @@ export function createMap(
       }
       colors.set(c, i * 4);
     }
+  }
+
+  function setHover(i: number | null): void {
+    if (i === hovered) return;
+    hovered = i;
+    render();
+  }
+
+  function render(): void {
+    if (!state) return;
+    const { scores, range, selected, showExcluded, showSites, focus } = state;
     const layers = [
       new H3HexagonLayer<number>({
         id: 'hex',
@@ -97,8 +110,27 @@ export function createMap(
         highPrecision: false,
         updateTriggers: { getFillColor: [scores, range, showExcluded, focus] },
         onClick: (info) => onSelect(info.index >= 0 ? (info.object as number) : null),
-        onHover: (info) => onHover(info.index >= 0 ? (info.object as number) : null, info.x, info.y),
+        onHover: (info) => {
+          const i = info.index >= 0 ? (info.object as number) : null;
+          setHover(i);
+          onHover(i, info.x, info.y);
+        },
       }),
+      ...(hovered !== null && hovered !== selected
+        ? [
+            // Outline the hexagon the tooltip describes.
+            new H3HexagonLayer<number>({
+              id: 'hovered',
+              data: [hovered],
+              getHexagon: (i) => h3[i],
+              filled: false,
+              stroked: true,
+              getLineColor: [18, 20, 23, 255],
+              lineWidthMinPixels: 2,
+              extruded: false,
+            }),
+          ]
+        : []),
       ...(selected !== null
         ? [
             new H3HexagonLayer<number>({
@@ -140,10 +172,18 @@ export function createMap(
   }
 
   map.on('load', () => render());
+  // Panels drawn over the map (details, legend) swallow pointer events, so deck.gl never
+  // sees the pointer leave a hexagon: clear the hover state when the pointer leaves the canvas.
+  map.getCanvas().addEventListener('pointerleave', () => {
+    setHover(null);
+    onHover(null, 0, 0);
+    onSiteHover(null, 0, 0);
+  });
 
   return {
     update(next) {
       state = next;
+      recolor();
       render();
     },
     flyTo(lon, lat, zoom = 5) {

@@ -646,6 +646,7 @@ function setupSheet(hexMap: HexMap): void {
     const body = $('sidebar-body');
     const open = body.hidden;
     body.hidden = !open;
+    $('app').classList.toggle('panel-hidden', !open);
     btn.setAttribute('aria-expanded', String(open));
     btn.textContent = open ? 'Hide controls' : 'Show controls';
     hexMap.resize();

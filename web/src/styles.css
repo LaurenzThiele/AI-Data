@@ -47,6 +47,7 @@ button, input { font: inherit; color: inherit; }
 .skip { position: absolute; left: -999px; top: 0; z-index: 100; background: var(--sig); color: var(--ink); padding: 6px 10px; }
 .skip:focus { left: 8px; }
 
+[hidden] { display: none !important; }
 #app { display: grid; grid-template-rows: minmax(0, 1fr) var(--console-h); height: 100vh; height: 100dvh; }
 
 /* ------------------------------------------------------------------ map area */
@@ -146,7 +147,13 @@ table.raw td:last-child, table.raw th:last-child { text-align: right; }
 .col:last-child { border-right: 0; padding-right: 0; display: flex; flex-direction: column; }
 .col h2 { font-size: var(--fs-small); font-weight: 700; margin: 0 0 var(--s2); }
 .col h2 ~ h2 { margin-top: var(--s5); }
-.sheet-toggle { display: none; }
+.sheet-toggle {
+  position: absolute; top: 0; left: 50%; transform: translate(-50%, -100%); z-index: 4;
+  background: var(--stone); border: 1px solid var(--hair); border-bottom: 0; border-radius: var(--r-sm) var(--r-sm) 0 0;
+  padding: 5px 14px; font: inherit; font-size: var(--fs-cap); font-weight: 600; color: var(--ink); cursor: pointer; min-height: 28px;
+}
+.sheet-toggle:hover { background: var(--room); }
+#app.panel-hidden { grid-template-rows: minmax(0, 1fr) auto; }
 
 .presets { display: grid; gap: 2px; }
 .chip {
@@ -259,6 +266,7 @@ dialog code { background: var(--stone); padding: 1px 4px; border-radius: 3px; }
   .col { border-right: 0; border-bottom: 1px solid var(--hair); padding: var(--s3) var(--s4); overflow: visible; }
   .col:last-child { padding-right: 0; }
   .sheet-toggle {
+    position: static; transform: none; z-index: auto;
     display: block; margin: var(--s2) var(--s4) 0 auto; background: var(--room); border: 1px solid var(--hair);
     border-radius: var(--r-sm); padding: 8px 12px; font-size: var(--fs-small); font-weight: 600; cursor: pointer; min-height: 40px;
   }
