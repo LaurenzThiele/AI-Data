@@ -28,11 +28,10 @@
           <div class="legend-bar" aria-hidden="true"></div>
           <div class="legend-labels" aria-hidden="true"><span id="leg-lo">low</span><span id="leg-hi">high</span></div>
           <div class="legend-excl" aria-hidden="true"><i></i> excluded by constraints</div>
-          <label class="legend-sites" id="sites-toggle" for="show-sites">
-            <input type="checkbox" id="show-sites" checked />
+          <button type="button" class="legend-sites" id="sites-toggle" aria-pressed="true" title="Click to hide or show on the map">
             <i class="dot" aria-hidden="true"></i>
             <span>Existing AI compute sites (<span id="sites-count">–</span>, Epoch AI)</span>
-          </label>
+          </button>
           <span id="legend-sites" hidden></span>
         </div>
         <div id="tooltip" role="status" hidden></div>
@@ -49,10 +48,18 @@
         <button id="toggle-panel" class="sheet-toggle" aria-expanded="true" aria-controls="sidebar-body">Hide controls</button>
         <div id="sidebar-body" class="console-body">
           <div class="col col-presets">
-            <h2 id="h-presets">Preset</h2>
-            <div id="presets" class="presets" role="group" aria-labelledby="h-presets"></div>
-            <h2 id="h-constraints">Exclude</h2>
-            <div id="constraints"></div>
+            <div class="tabs" role="tablist" aria-label="Preset or exclusions">
+              <button role="tab" id="tab-presets" aria-selected="true" aria-controls="pane-presets">Preset</button>
+              <button role="tab" id="tab-exclude" aria-selected="false" aria-controls="pane-exclude">Exclude</button>
+            </div>
+            <div class="tab-scroll">
+              <div id="pane-presets" role="tabpanel" aria-labelledby="tab-presets">
+                <div id="presets" class="presets" role="group" aria-label="Weighting preset"></div>
+              </div>
+              <div id="pane-exclude" role="tabpanel" aria-labelledby="tab-exclude" hidden>
+                <div id="constraints"></div>
+              </div>
+            </div>
           </div>
           <div class="col col-weights">
             <h2 id="h-weights">Weights</h2>
