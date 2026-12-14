@@ -27,11 +27,17 @@ jobs:
           enable-cache: true
       - run: uv python install 3.12
       - run: uv sync --frozen
-      - name: Cache raw downloads
-        uses: actions/cache@v4
+      # Downloads are checksum-verified and existing files are skipped, so an older cache is
+      # safe to start from: an edit to layers.yaml must not force every source to download
+      # again (a JRC outage failed the 2026-12-14 deploy that way). One entry of about 2 GB
+      # is saved per config hash, also when the pipeline fails, so a rerun resumes.
+      - name: Restore raw downloads
+        id: raw
+        uses: actions/cache/restore@v4
         with:
           path: data/raw
           key: raw-${{ hashFiles('config/layers.yaml', 'config/checksums.yaml') }}
+          restore-keys: raw-
       # The ERA5 climatology takes hours in the CDS queue, longer than this job may run, so
       # it is built by era5-cache.yml and only restored here. Keep the key in step with it.
       - name: Restore ERA5 climatology
@@ -47,6 +53,12 @@ jobs:
           exit 1
       - name: Run pipeline
         run: make pipeline
+      - name: Save raw downloads
+        if: always() && steps.raw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/raw
+          key: raw-${{ hashFiles('config/layers.yaml', 'config/checksums.yaml') }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
