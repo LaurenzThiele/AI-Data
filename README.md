@@ -189,9 +189,10 @@ loads the assets and checks them against the spec.
 from the public sources (raw downloads cached), builds the app with `VITE_BASE=/<repo>/` and
 publishes it to GitHub Pages. Enable *Settings → Pages → Source: GitHub Actions* once.
 The ERA5 climatology is the exception: the Copernicus queue can hold each request for hours,
-so `.github/workflows/era5-cache.yml` builds it over several hourly runs (one non-blocking
-`dcsite era5-step` each, needing the `CDSAPI_KEY` repository secret), caches it, and then starts
-the Pages deploy. Until that cache exists, the Pages build stops early and the live site is
+so `.github/workflows/era5-cache.yml` builds it across hourly runs (each repeats the
+non-blocking `dcsite era5-step` for up to 35 minutes, using the `CDSAPI_KEY` repository secret),
+caches it, and then starts the Pages deploy. When the CDS still holds recent identical requests,
+one run is enough. Until that cache exists, the Pages build stops early and the live site is
 left unchanged.
 
 ```

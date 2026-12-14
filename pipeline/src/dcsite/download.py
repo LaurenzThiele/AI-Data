@@ -7,6 +7,7 @@ import importlib.util
 import logging
 import shutil
 import tarfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -57,14 +58,50 @@ def _package_path(url: str) -> Path:
     return path
 
 
-def _fetch(url: str, dest: Path, timeout: int = 300) -> None:
+RETRYABLE = (
+    requests.ConnectionError,
+    requests.Timeout,
+    requests.exceptions.ChunkedEncodingError,
+)
+
+
+def fetch_to_file(
+    url: str, dest: Path, timeout: int = 300, attempts: int = 5, backoff_s: float = 5.0
+) -> None:
+    """Stream ``url`` to ``dest`` via a ``.part`` file, retrying dropped connections and 5xx.
+
+    Waits ``backoff_s``, 2×, 4×, … between attempts. Client errors (4xx) are not retried.
+    """
     tmp = dest.with_suffix(dest.suffix + ".part")
-    with requests.get(url, stream=True, timeout=timeout) as resp:
-        resp.raise_for_status()
-        with tmp.open("wb") as fh:
-            for block in resp.iter_content(_CHUNK):
-                fh.write(block)
-    tmp.replace(dest)
+    for attempt in range(1, attempts + 1):
+        try:
+            with requests.get(url, stream=True, timeout=timeout) as resp:
+                if resp.status_code >= 500:
+                    raise requests.ConnectionError(f"HTTP {resp.status_code} from {url}")
+                resp.raise_for_status()
+                with tmp.open("wb") as fh:
+                    for block in resp.iter_content(_CHUNK):
+                        fh.write(block)
+            tmp.replace(dest)
+            return
+        except RETRYABLE as err:
+            tmp.unlink(missing_ok=True)
+            if attempt == attempts:
+                raise
+            wait = backoff_s * 2 ** (attempt - 1)
+            log.warning(
+                "download %s failed (%s); retry %d/%d in %.0f s",
+                url,
+                err,
+                attempt,
+                attempts - 1,
+                wait,
+            )
+            time.sleep(wait)
+
+
+def _fetch(url: str, dest: Path, timeout: int = 300) -> None:
+    fetch_to_file(url, dest, timeout=timeout)
 
 
 def source_path(source_id: str) -> Path:
