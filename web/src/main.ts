@@ -2,12 +2,14 @@
 import { cellToLatLng } from 'h3-js';
 import { breakdownChart } from './chart';
 import { cssGradient } from './colors';
-import { loadAiSites, loadBasemap, loadCells, loadMeta } from './data';
+import { loadAiSites, loadBasemap, loadCells, loadCountryNotes, loadMeta } from './data';
 import { createMap, type HexMap } from './map';
 import {
   cellRank,
   exclusionMask,
+  groupThemeProfile,
   rankGroups,
+  rankWithin,
   scoreRange,
   themeScores,
   topPlaces,
@@ -15,7 +17,7 @@ import {
 } from './scoring';
 import '@fontsource-variable/archivo/wdth.css';
 import './styles.css';
-import type { AiSite, Cells, Meta } from './types';
+import type { AiSite, Cells, CountryNotes, Meta } from './types';
 
 interface State {
   weights: Record<string, number>;
@@ -25,6 +27,8 @@ interface State {
   scores: Float32Array;
   range: [number, number];
   showSites: boolean;
+  /** Country index in focus, or null for the whole world. */
+  focus: number | null;
 }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -37,7 +41,12 @@ function escapeHtml(s: string): string {
 
 async function main(): Promise<void> {
   const loadingText = $('loading-text');
-  const [meta, basemap, sites] = await Promise.all([loadMeta(), loadBasemap(), loadAiSites()]);
+  const [meta, basemap, sites, notes] = await Promise.all([
+    loadMeta(),
+    loadBasemap(),
+    loadAiSites(),
+    loadCountryNotes(),
+  ]);
   const cells = await loadCells(meta, (f) => {
     loadingText.textContent = `Loading 80,000 hexagons… ${Math.round(f * 100)} %`;
     $('loading-bar').style.width = `${Math.round(f * 100)}%`;
@@ -52,9 +61,10 @@ async function main(): Promise<void> {
     scores: new Float32Array(cells.n),
     range: [0, 1],
     showSites: sites.length > 0,
+    focus: null,
   };
 
-  const hexMap = createMap($('map'), basemap, cells.h3, select, hover, sites, siteHover);
+  const hexMap = createMap($('map'), basemap, cells.h3, cells.country, select, hover, sites, siteHover);
   setupSites(sites, state, () => redraw(state.selected));
   $('legend').querySelector<HTMLElement>('.legend-bar')!.style.background = cssGradient();
 
@@ -64,10 +74,53 @@ async function main(): Promise<void> {
   buildTabs();
   buildAbout(meta);
   setupSheet(hexMap);
-  $('close-detail').addEventListener('click', () => select(null));
+  buildCountryPicker(meta, cells, setFocus);
+  $('close-detail').addEventListener('click', closePanel);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state.selected !== null) select(null);
+    if (e.key === 'Escape' && !($<HTMLDialogElement>('about').open)) closePanel();
   });
+
+  /** Close the cell detail (back to the country panel if one is in focus), else leave the country. */
+  function closePanel(): void {
+    if (state.selected !== null) select(null);
+    else if (state.focus !== null) setFocus(null);
+  }
+
+  function setFocus(index: number | null): void {
+    state.focus = index;
+    state.selected = null;
+    const input = $<HTMLInputElement>('country-pick');
+    input.value = index === null ? '' : meta.countries[index];
+    $('clear-focus').hidden = index === null;
+    $('tab-places').textContent = index === null ? 'Best hexagons' : `Best in ${meta.countries[index]}`;
+    $('tab-places').click();
+    if (index === null) hexMap.flyTo(10, 30, 1.4);
+    else {
+      const b = countryBounds(cells, index);
+      if (b) hexMap.fitBounds(...b);
+    }
+    renderRankings(meta, cells, state, hexMap, select, setFocus);
+    redraw(null);
+    renderPanel();
+    renderReadout(meta, cells, state);
+  }
+
+  function renderPanel(): void {
+    const panel = $('detail');
+    if (state.selected !== null) {
+      panel.hidden = false;
+      renderDetail(meta, cells, themes, state, () => select(null));
+    } else if (state.focus !== null) {
+      panel.hidden = false;
+      renderCountry(meta, cells, themes, state, sites, notes, (i) => {
+        const [lat, lon] = cellToLatLng(cells.h3[i]);
+        hexMap.flyTo(lon, lat, 5);
+        select(i);
+      });
+    } else {
+      panel.hidden = true;
+    }
+  }
 
   function recompute(): void {
     const t0 = performance.now();
@@ -77,11 +130,11 @@ async function main(): Promise<void> {
       total > 0 ? weightedScore(themes, state.weights, excluded) : new Float32Array(cells.n).fill(NaN);
     state.range = scoreRange(state.scores);
     const t1 = performance.now();
-    renderRankings(meta, cells, state, hexMap, select);
+    renderRankings(meta, cells, state, hexMap, select, setFocus);
     redraw(state.selected);
     $('leg-lo').textContent = state.range[0].toFixed(2);
     $('leg-hi').textContent = state.range[1].toFixed(2);
-    if (state.selected !== null) renderDetail(meta, cells, themes, state);
+    renderPanel();
     renderReadout(meta, cells, state);
     $('perf').textContent = `scored ${cells.n.toLocaleString('en')} cells in ${(t1 - t0).toFixed(0)} ms`;
     syncPresetButtons(meta, state);
@@ -89,10 +142,8 @@ async function main(): Promise<void> {
 
   function select(i: number | null): void {
     state.selected = i;
-    const panel = $('detail');
-    panel.hidden = i === null;
     redraw(i);
-    if (i !== null) renderDetail(meta, cells, themes, state);
+    renderPanel();
     renderReadout(meta, cells, state);
   }
 
@@ -103,6 +154,7 @@ async function main(): Promise<void> {
       selected,
       showExcluded: true,
       showSites: state.showSites,
+      focus: state.focus,
     });
   }
 
@@ -120,9 +172,9 @@ async function main(): Promise<void> {
     tip.hidden = false;
     tip.style.left = `${x + 14}px`;
     tip.style.top = `${y + 14}px`;
-    tip.innerHTML = `<strong>${escapeHtml(site.name)}</strong><br>${escapeHtml(site.owner)} · ${escapeHtml(
+    tip.innerHTML = `<strong>${escapeHtml(site.name)}</strong><br>${escapeHtml(site.owner)}, ${escapeHtml(
       site.country,
-    )}<br>${escapeHtml(facts.join(' · '))}${
+    )}<br>${escapeHtml(facts.join(', '))}${
       site.n > 1 ? `<br><span class="muted">${site.n - 1} more Epoch entr${site.n > 2 ? 'ies' : 'y'} at this location</span>` : ''
     }${site.certainty && site.certainty !== 'Confirmed' ? `<br><span class="muted">certainty: ${escapeHtml(site.certainty)}</span>` : ''}`;
   }
@@ -137,7 +189,7 @@ async function main(): Promise<void> {
     tip.hidden = false;
     tip.style.left = `${x + 14}px`;
     tip.style.top = `${y + 14}px`;
-    tip.innerHTML = `<strong>${escapeHtml(meta.places[cells.place[i]])}</strong> · ${escapeHtml(
+    tip.innerHTML = `<strong>near ${escapeHtml(meta.places[cells.place[i]])}</strong>, ${escapeHtml(
       meta.countries[cells.country[i]],
     )}<br>${Number.isFinite(s) ? `score ${s.toFixed(3)}` : 'excluded by constraints'}`;
   }
@@ -192,24 +244,34 @@ function slideFaders(from: Record<string, number>, to: Record<string, number>): 
 }
 
 function renderReadout(meta: Meta, cells: Cells, state: State): void {
-  const scored = state.scores.reduce((n, v) => (Number.isFinite(v) ? n + 1 : n), 0);
+  const f = state.focus;
+  const inScope = (i: number) => f === null || cells.country[i] === f;
+  let scored = 0;
+  for (let i = 0; i < cells.n; i++) if (Number.isFinite(state.scores[i]) && inScope(i)) scored++;
+  const scope = f === null ? '' : ` in ${meta.countries[f]}`;
   const preset = meta.presets.find((p) => p.id === state.preset);
   const weights = preset ? `${preset.label.replace(' (equal weights)', '').toLowerCase()} weights` : 'your weights';
   let i = state.selected;
   let note: string;
   if (i === null) {
-    const best = topPlaces(state.scores, cells.place, 1)[0];
+    const within = f === null ? undefined : { groups: cells.country, index: f };
+    const best = topPlaces(state.scores, cells.place, 1, within)[0];
     if (!best) {
       $('ro-score').textContent = '–';
-      $('ro-place').textContent = 'No hexagon is scored';
+      $('ro-place').textContent = f === null ? 'No hexagon is scored' : `No scored hexagon${scope}`;
       $('ro-note').textContent = 'Every theme weight is 0 or every cell is excluded.';
       return;
     }
     i = best.cell;
-    note = `best hexagon of ${scored.toLocaleString('en')} scored, ${weights}`;
+    note = `best hexagon of ${scored.toLocaleString('en')} scored${scope}, ${weights}`;
+  } else if (f !== null && cells.country[i] === f) {
+    const rank = rankWithin(state.scores, cells.country, i);
+    note = rank ? `rank ${rank.toLocaleString('en')} of ${scored.toLocaleString('en')} scored${scope}, ${weights}` : 'excluded by an active constraint';
   } else {
     const rank = cellRank(state.scores, i);
-    note = rank ? `rank ${rank.toLocaleString('en')} of ${scored.toLocaleString('en')} scored, ${weights}` : 'excluded by an active constraint';
+    let all = 0;
+    for (let j = 0; j < cells.n; j++) if (Number.isFinite(state.scores[j])) all++;
+    note = rank ? `rank ${rank.toLocaleString('en')} of ${all.toLocaleString('en')} scored, ${weights}` : 'excluded by an active constraint';
   }
   const s = state.scores[i];
   $('ro-score').textContent = Number.isFinite(s) ? s.toFixed(3) : '–';
@@ -313,26 +375,35 @@ function renderRankings(
   state: State,
   hexMap: HexMap,
   select: (i: number | null) => void,
+  setFocus: (index: number | null) => void,
 ): void {
-  const places = topPlaces(state.scores, cells.place, meta.ranking.top_n);
+  const within = state.focus === null ? undefined : { groups: cells.country, index: state.focus };
+  const places = topPlaces(state.scores, cells.place, meta.ranking.top_n, within);
   const ol = $('rank-places');
-  ol.replaceChildren(
-    ...places.map((p) => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.innerHTML = `<span class="name">near ${escapeHtml(meta.places[p.place])}</span>
-        <span class="sub">${escapeHtml(meta.regions[cells.region[p.cell]])}, ${escapeHtml(
-          meta.countries[cells.country[p.cell]],
-        )}</span><span class="score">${p.score.toFixed(3)}</span>`;
-      b.addEventListener('click', () => {
-        const [lat, lon] = cellToLatLng(cells.h3[p.cell]);
-        hexMap.flyTo(lon, lat, 5);
-        select(p.cell);
-      });
-      li.append(b);
-      return li;
-    }),
-  );
+  if (!places.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'No scored hexagon here: every cell is excluded by a constraint.';
+    ol.replaceChildren(li);
+  } else {
+    ol.replaceChildren(
+      ...places.map((p) => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.innerHTML = `<span class="name">near ${escapeHtml(meta.places[p.place])}</span>
+          <span class="sub">${escapeHtml(meta.regions[cells.region[p.cell]])}, ${escapeHtml(
+            meta.countries[cells.country[p.cell]],
+          )}</span><span class="score">${p.score.toFixed(3)}</span>`;
+        b.addEventListener('click', () => {
+          const [lat, lon] = cellToLatLng(cells.h3[p.cell]);
+          hexMap.flyTo(lon, lat, 5);
+          select(p.cell);
+        });
+        li.append(b);
+        return li;
+      }),
+    );
+  }
   const countries = rankGroups(
     state.scores,
     cells.country,
@@ -342,8 +413,12 @@ function renderRankings(
   $('rank-countries').replaceChildren(
     ...countries.map((g) => {
       const li = document.createElement('li');
-      li.innerHTML = `<div class="row"><span class="name">${escapeHtml(meta.countries[g.index])}</span>
-        <span class="sub">${g.nScored} scored cells</span><span class="score">${g.score.toFixed(3)}</span></div>`;
+      const b = document.createElement('button');
+      b.title = `Focus on ${meta.countries[g.index]}`;
+      b.innerHTML = `<span class="name">${escapeHtml(meta.countries[g.index])}</span>
+        <span class="sub">${g.nScored} scored cells</span><span class="score">${g.score.toFixed(3)}</span>`;
+      b.addEventListener('click', () => setFocus(g.index));
+      li.append(b);
       return li;
     }),
   );
@@ -354,6 +429,7 @@ function renderDetail(
   cells: Cells,
   themes: Record<string, Float32Array>,
   state: State,
+  back: () => void,
 ): void {
   const i = state.selected;
   if (i === null) return;
@@ -368,13 +444,22 @@ function renderDetail(
   });
   const body = $('detail-body');
   const stab = Math.round((cells.stab[i] / 255) * 100);
+  const backTo = state.focus !== null ? meta.countries[state.focus] : null;
+  let withinText = '';
+  if (state.focus !== null && cells.country[i] === state.focus) {
+    const r = rankWithin(state.scores, cells.country, i);
+    let n = 0;
+    for (let j = 0; j < cells.n; j++) if (cells.country[j] === state.focus && Number.isFinite(state.scores[j])) n++;
+    if (r) withinText = `, and ${r.toLocaleString('en')} of ${n.toLocaleString('en')} in ${escapeHtml(meta.countries[state.focus])}`;
+  }
   body.innerHTML = `
+    ${backTo ? `<button class="link back" id="back-country">Back to ${escapeHtml(backTo)}</button>` : ''}
     <p class="eyebrow">Hexagon ${escapeHtml(cells.h3[i])}, ${lat.toFixed(2)}°, ${lon.toFixed(2)}°</p>
     <h2>near ${escapeHtml(meta.places[cells.place[i]])}</h2>
     <p class="sub">${escapeHtml(meta.regions[cells.region[i]])}, ${escapeHtml(meta.countries[cells.country[i]])}</p>
     <div class="hero-metric"><span class="big">${Number.isFinite(s) ? s.toFixed(3) : '–'}</span><span class="lbl">score, 0 to 1</span></div>
     <p class="support">${
-      rank ? `Rank ${rank.toLocaleString('en')} of ${scored.toLocaleString('en')} scored hexagons.` : 'Not ranked: excluded.'
+      rank ? `Rank ${rank.toLocaleString('en')} of ${scored.toLocaleString('en')} scored hexagons${withinText}.` : 'Not ranked: excluded.'
     } In the global top 5&nbsp;% under ${stab}&nbsp;% of 2,000 random weightings.</p>
     ${failing.length ? `<p class="warn">Excluded: ${failing.map((c) => escapeHtml(c.label)).join('; ')}</p>` : ''}
     <h3>Theme scores</h3>
@@ -396,6 +481,141 @@ function renderDetail(
     weight: state.weights[t.id] ?? 0,
   }));
   $('chart').append(breakdownChart(bars));
+  document.getElementById('back-country')?.addEventListener('click', back);
+}
+
+/** Bounding box [west, south, east, north] of a country's cells; handles the antimeridian. */
+function countryBounds(cells: Cells, index: number): [number, number, number, number] | null {
+  const lats: number[] = [];
+  const lons: number[] = [];
+  for (let i = 0; i < cells.n; i++) {
+    if (cells.country[i] !== index) continue;
+    const [lat, lon] = cellToLatLng(cells.h3[i]);
+    lats.push(lat);
+    lons.push(lon);
+  }
+  if (!lats.length) return null;
+  let west = Math.min(...lons);
+  let east = Math.max(...lons);
+  if (east - west > 180) {
+    const shifted = lons.map((l) => (l < 0 ? l + 360 : l));
+    west = Math.min(...shifted);
+    east = Math.max(...shifted);
+  }
+  return [west, Math.min(...lats), east, Math.max(...lats)];
+}
+
+function buildCountryPicker(meta: Meta, cells: Cells, setFocus: (index: number | null) => void): void {
+  const present = new Set<number>();
+  for (let i = 0; i < cells.n; i++) present.add(cells.country[i]);
+  const names = [...present].map((k) => [meta.countries[k], k] as const).sort((a, b) => a[0].localeCompare(b[0]));
+  $('country-list').replaceChildren(
+    ...names.map(([name]) => {
+      const o = document.createElement('option');
+      o.value = name;
+      return o;
+    }),
+  );
+  const byName = new Map(names.map(([name, k]) => [name.toLowerCase(), k]));
+  const input = $<HTMLInputElement>('country-pick');
+  const apply = () => {
+    const k = byName.get(input.value.trim().toLowerCase());
+    if (k !== undefined) setFocus(k);
+  };
+  input.addEventListener('change', apply);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') apply();
+  });
+  $('clear-focus').addEventListener('click', () => setFocus(null));
+}
+
+function renderCountry(
+  meta: Meta,
+  cells: Cells,
+  themes: Record<string, Float32Array>,
+  state: State,
+  sites: AiSite[],
+  notes: CountryNotes,
+  showCell: (i: number) => void,
+): void {
+  const f = state.focus;
+  if (f === null) return;
+  const name = meta.countries[f];
+  let nCells = 0;
+  for (let i = 0; i < cells.n; i++) if (cells.country[i] === f) nCells++;
+  const groups = rankGroups(state.scores, cells.country, meta.countries.length, meta.ranking.min_cells_region);
+  const pos = groups.findIndex((g) => g.index === f);
+  const group = pos >= 0 ? groups[pos] : null;
+  const best = topPlaces(state.scores, cells.place, 1, { groups: cells.country, index: f })[0];
+  const bestWorld = best ? cellRank(state.scores, best.cell) : null;
+  const preset = meta.presets.find((p) => p.id === state.preset);
+  const weights = preset ? `${preset.label.replace(' (equal weights)', '').toLowerCase()} weights` : 'your weights';
+  const here = sites.filter((s) => s.c === f).sort((a, b) => (b.powerMw ?? 0) - (a.powerMw ?? 0));
+  const dc = meta.country_dc?.[f];
+  const iso = meta.country_iso3[f];
+  const entry = notes.countries[iso];
+  const highRank = pos >= 0 && pos < 20;
+  const lowRank = pos < 0 || pos >= groups.length / 2;
+
+  let caveat: string;
+  if (highRank && here.length === 0) {
+    caveat = `${escapeHtml(name)} ranks high on physical, grid and political conditions, yet Epoch AI lists no precisely located AI compute site here. The index does not measure market size, investment and incentives, land and permitting, or demand from nearby users, and these often decide where AI campuses are built.`;
+  } else if (lowRank) {
+    caveat = `A modest national score does not rule a country out. Its best areas can rank far above its average, and data-residency rules, national AI programmes or local demand can make building at home the right choice. Use the list of best hexagons to find where conditions are strongest.`;
+  } else {
+    caveat = 'The index measures physical, grid and political conditions. It does not see market size, investment and incentives, land and permitting, or demand, which often decide where AI campuses are built.';
+  }
+
+  const body = $('detail-body');
+  body.innerHTML = `
+    <p class="eyebrow">Country focus</p>
+    <h2>${escapeHtml(name)}</h2>
+    <p class="sub">${group ? group.nScored.toLocaleString('en') : 0} of ${nCells.toLocaleString('en')} hexagons scored, ${weights}</p>
+    <div class="hero-metric"><span class="big">${group ? group.score.toFixed(3) : '–'}</span><span class="lbl">country score</span></div>
+    <p class="support">${
+      group
+        ? `Rank ${(pos + 1).toLocaleString('en')} of ${groups.length.toLocaleString('en')} countries, scored by the mean of each country's best 10&nbsp;% of hexagons.`
+        : `Not ranked: fewer than ${meta.ranking.min_cells_region} scored hexagons.`
+    }${
+      best
+        ? ` Best area: near ${escapeHtml(meta.places[best.place])}, ${escapeHtml(meta.regions[cells.region[best.cell]])} (${best.score.toFixed(3)}${bestWorld ? `, rank ${bestWorld.toLocaleString('en')} worldwide` : ''}).`
+        : ''
+    }</p>
+    ${best ? '<button class="cta" id="show-best">Show the best area</button>' : ''}
+    <h3>Theme profile of its best areas</h3>
+    <div id="chart"></div>
+    <p class="bars-note">Mean theme scores of the country's best 10&nbsp;% of hexagons. Yellow marks the weakest theme you weight.</p>
+    <h3>On the ground today</h3>
+    <ul class="facts">
+      ${dc !== undefined ? `<li><b>${dc.toLocaleString('en')}</b> data centre${dc === 1 ? '' : 's'} in the ATLAS global data-centre map</li>` : ''}
+      <li><b>${here.length}</b> AI compute site${here.length === 1 ? '' : 's'} with a precise location in Epoch AI's GPU-cluster data${
+        here.length
+          ? `: ${here
+              .slice(0, 3)
+              .map((s) => `${escapeHtml(s.name)}${s.powerMw !== null ? ` (${fmt(s.powerMw, 0)} MW)` : ''}`)
+              .join('; ')}${here.length > 3 ? `; and ${here.length - 3} more` : ''}`
+          : ''
+      }</li>
+    </ul>
+    <h3>What the index does not see</h3>
+    <p class="support">${caveat}</p>
+    <h3>Context</h3>
+    ${
+      entry && entry.notes.length
+        ? `<ul class="notes">${entry.notes
+            .map(
+              (n) =>
+                `<li>${escapeHtml(n.text)} <a href="${escapeHtml(n.url)}" target="_blank" rel="noopener">${escapeHtml(n.source)}, ${escapeHtml(n.date)}</a></li>`,
+            )
+            .join('')}</ul>
+          <p class="bars-note">Curated notes with sources${notes.accessed ? `, checked ${escapeHtml(notes.accessed)}` : ''}. They are context, not part of the score.</p>`
+        : '<p class="bars-note">No curated notes for this country yet.</p>'
+    }`;
+  const profile = groupThemeProfile(state.scores, cells.country, f, themes);
+  $('chart').append(
+    breakdownChart(meta.themes.map((t) => ({ label: t.label, value: profile[t.id], weight: state.weights[t.id] ?? 0 }))),
+  );
+  if (best) document.getElementById('show-best')?.addEventListener('click', () => showCell(best.cell));
 }
 
 function buildAbout(meta: Meta): void {
@@ -417,7 +637,7 @@ function buildAbout(meta: Meta): void {
     shown. See the methodology and limitations in the project repository (<code>docs/methodology.md</code>).</p>
     <h3>Data attribution</h3>
     <ul class="small">${meta.attribution.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>
-    <p class="small muted">Version ${escapeHtml(meta.version)} · code MIT-licensed.</p>`;
+    <p class="small muted">Version ${escapeHtml(meta.version)}. Code MIT-licensed.</p>`;
 }
 
 function setupSheet(hexMap: HexMap): void {
@@ -426,6 +646,7 @@ function setupSheet(hexMap: HexMap): void {
     const body = $('sidebar-body');
     const open = body.hidden;
     body.hidden = !open;
+    $('app').classList.toggle('panel-hidden', !open);
     btn.setAttribute('aria-expanded', String(open));
     btn.textContent = open ? 'Hide controls' : 'Show controls';
     hexMap.resize();

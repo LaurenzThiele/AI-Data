@@ -28,7 +28,12 @@
 - tests cover grid + aggregation; QA figure per layer in `docs/figures/`; summary stats table
 
 ## Next step
-v1.1 is merged into `main` (PR #1). Its Pages deploy cannot finish on a cold cache because ERA5 takes hours in the CDS queue. Fix: `.github/workflows/era5-cache.yml` (hourly, resumable, `dcsite era5-step`) fills the `era5-clim-1991-2020-v1` cache and then starts the Pages deploy. After merging it, v1.1 goes live within one run if the CDS still holds the cached requests (the 2026-12-14 Pages run rebuilt ERA5 in 2 minutes; it then failed on a dropped JRC flood-tile connection, now retried), otherwise within roughly 6–10 hours. Tag v1.1.0 on the merge commit (user action; tag pushes are refused by the session proxy).
+v1.1 is live (PR #1, PR #2). PR #3 adds country focus (best area within a country), the
+masthead/readout swap and sourced country context: 60 notes for 33 countries in
+`config/country_notes.yaml`, each re-checked against search results on 2026-12-14. Two drafts
+stay unpublished in `docs/country_notes_unverified.yaml` with reasons (DEU PUE rule, SGP
+undated). Next: user reviews and merges PR #3; tag v1.1.0 (user action; tag pushes are refused
+by the session proxy). Notes age: re-check them before each release.
 
 ## Open issues
 - Network allowlist is restrictive (only package registries, raw.githubusercontent.com).

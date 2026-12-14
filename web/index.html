@@ -13,16 +13,16 @@
       <main id="map-wrap">
         <div id="map" role="application" aria-label="World map of suitability scores. Click a hexagon for details."></div>
         <div id="scrim" aria-hidden="true"></div>
-        <section id="readout" aria-live="polite" aria-label="Current result">
-          <p id="ro-score" class="ro-score">–</p>
-          <p id="ro-place" class="ro-place"></p>
-          <p id="ro-note" class="ro-note"></p>
-        </section>
         <header id="masthead">
           <h1>AI Data Centre <br />Siting Index</h1>
           <p class="mast-sub">Where on Earth should the next AI data centre go?</p>
           <button id="open-about" class="link">About the method</button>
         </header>
+        <section id="readout" aria-live="polite" aria-label="Current result">
+          <p id="ro-score" class="ro-score">–</p>
+          <p id="ro-place" class="ro-place"></p>
+          <p id="ro-note" class="ro-note"></p>
+        </section>
         <div id="legend">
           <div class="legend-title">Suitability score</div>
           <div class="legend-bar" aria-hidden="true"></div>
@@ -40,7 +40,7 @@
           <span id="loading-text">Loading 80,000 hexagons…</span>
           <div class="progress"><i id="loading-bar"></i></div>
         </div>
-        <aside id="detail" aria-label="Hexagon details" hidden>
+        <aside id="detail" aria-label="Details" hidden>
           <button id="close-detail" class="close" aria-label="Close details">×</button>
           <div id="detail-body"></div>
         </aside>
@@ -59,6 +59,12 @@
             <div id="weights" class="faders" role="group" aria-labelledby="h-weights"></div>
           </div>
           <div class="col col-rank">
+            <div class="focus-bar">
+              <label for="country-pick" class="vh">Focus on a country</label>
+              <input id="country-pick" type="search" list="country-list" placeholder="Focus on a country" autocomplete="off" spellcheck="false" />
+              <datalist id="country-list"></datalist>
+              <button id="clear-focus" class="link" hidden>World</button>
+            </div>
             <div class="tabs" role="tablist" aria-label="Ranking type">
               <button role="tab" id="tab-places" aria-selected="true" aria-controls="rank-places">Best hexagons</button>
               <button role="tab" id="tab-countries" aria-selected="false" aria-controls="rank-countries">Countries</button>

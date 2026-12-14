@@ -65,7 +65,7 @@ async function main(): Promise<void> {
   rows.push(
     row(
       `top cell (${balanced.label})`,
-      `${cells.h3[best]} · ${meta.places[cells.place[best]]}, ${meta.countries[cells.country[best]]} · score ${score[best].toFixed(3)} · rank ${rank}`,
+      `${cells.h3[best]}, near ${meta.places[cells.place[best]]}, ${meta.countries[cells.country[best]]}, score ${score[best].toFixed(3)}, rank ${rank}`,
       rank === 1,
     ),
   );

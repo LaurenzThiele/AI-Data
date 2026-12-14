@@ -1,0 +1,28 @@
+# UNVERIFIED drafts of country notes. NOT published in the app.
+#
+# Collected on 2026-12-14 from web search result snippets; the source pages could not be
+# opened from the build environment, and some URLs were reconstructed. Notes that passed a
+# second check were moved into config/country_notes.yaml; the ones below did not, for the reason given.
+collected: '2026-12-14'
+countries:
+  DEU:
+    name: Germany
+    notes:
+    - text: The Energy Efficiency Act requires data centres of 300 kW or more opened before July 2026
+        to reach a PUE of 1.5 from mid-2027 and 1.3 by mid-2030.
+      source: Mayer Brown
+      url: https://www.mayerbrown.com/en/insights/publications/2024/02/sustainable-data-centers-the-german-energy-efficiency-act-what-data-center-operators-need-to-consider-now-and-in-the-future
+      date: 2024-02
+      reason: Mayer Brown URL appeared verbatim but the results did not show it stating the PUE figures
+        (those came from Linklaters/Reed Smith). Results also show a 2026 amendment (cabinet draft June
+        2026, reported by DCD as passed) loosening limits to 1.6 and 1.4, so 'requires 1.5/1.3' may be
+        out of date and final status was unconfirmed.
+  SGP:
+    name: Singapore
+    notes:
+    - text: Singapore's Green Data Centre Roadmap, launched in May 2024, aims to provide at least 300
+        MW of additional data-centre capacity in the near term.
+      source: IMDA
+      url: https://www.imda.gov.sg/how-we-can-help/green-dc-roadmap
+      date: ''
+      reason: Source page date unknown; the export requires a date.
