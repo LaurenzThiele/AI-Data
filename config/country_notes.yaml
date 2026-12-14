@@ -265,11 +265,10 @@ countries:
       source: The Korea Times
       url: https://www.koreatimes.co.kr/business/tech-science/20260913/sk-chairman-says-ulsan-ai-data-center-expansion-nearing-900-megawatts
       date: '2026-09-13'
-    - text: SK Telecom signed an MoU with OpenAI in October 2025 to develop an AI data centre in Korea's
-        southwest region, known as Stargate Korea.
-      source: SK Group
-      url: https://eng.sk.com/news/sk-group-partners-with-openai-to-advance-global-ai-infrastructure
-      date: 2025-10
+    - text: SK Telecom signed an MoU with OpenAI in October 2025 for an AI data centre in the southwest, known as Stargate Korea. Nearly a year later, sites, power supply and funding were still not settled.
+      source: Korea JoongAng Daily
+      url: https://www.koreajoongangdaily.com/business/openais-stargate-project-in-korea-stuck-at-starting-gate-as-samsung-sk-report-little-progress/12856484
+      date: '2026'
   SAU:
     name: Saudi Arabia
     notes:
