@@ -1,0 +1,38 @@
+# Curated country context for the app's country panel (exported to country_notes.json).
+#
+# Rules: every note is a fact checked against its source on the date in `accessed`; each has
+# text, source, an https url and the source's date. No interpuncts or em dashes. Notes are
+# context only and never feed the score. Unchecked drafts live in
+# docs/country_notes_unverified.yaml and are not published.
+accessed: "2026-12-14"
+countries:
+  URY:
+    name: Uruguay
+    notes:
+      - text: "Google laid the foundation stone of its first Uruguayan data centre, at Parque de las Ciencias in Canelones, on 29 August 2024."
+        source: "Uruguay Ministry of Industry, Energy and Mining"
+        url: "https://www.gub.uy/ministerio-industria-energia-mineria/comunicacion/noticias/google-instalo-piedra-fundamental-centro-datos-construira-parque-ciencias"
+        date: "2024-08-29"
+      - text: "After its planned use of drinking water for cooling was criticised during the 2023 drought, Google redesigned the project to be cooled by chillers rather than potable water."
+        source: "El Observador"
+        url: "https://www.elobservador.com.uy/google-lanzo-las-obras-del-data-centener-canelones-y-destaco-el-interes-que-uruguay-sea-un-socio-innovacion-n5958467"
+        date: "2024-08-29"
+      - text: "On 14 October 2026 the government and Spain's Solaria signed a US$5.7 billion plan for a data-centre campus of up to 500 MW (200 MW, then 300 MW) with up to 350 MW of solar, in a free zone."
+        source: "Intelligent CIO"
+        url: "https://www.intelligentcio.com/latam/2026/10/19/solaria-signs-agreement-for-500-mw-data-centre-campus-in-uruguay/"
+        date: "2026-10-19"
+  IDN:
+    name: Indonesia
+    notes:
+      - text: "BDx Indonesia, a joint venture with Indosat and Lintasarta, launched what it called the country's first sovereign AI data centre, built with Nvidia accelerated computing, in November 2024."
+        source: "Business Wire (BDx press release)"
+        url: "https://www.businesswire.com/news/home/20241129476471/en/BDx-Data-Centers-Introduces-Indonesias-First-Sovereign-AI-Data-Center-Built-With-NVIDIA-Accelerated-Computing"
+        date: "2024-11-29"
+      - text: "Firmus and DayOne, with Nvidia, announced a 360 MW AI campus on Batam, next to Singapore, in June 2026, due to go live in the first quarter of 2027."
+        source: "The Next Web"
+        url: "https://thenextweb.com/news/firmus-nvidia-indonesia-batam-data-center-30-billion"
+        date: "2026-06"
+      - text: "On 30 September 2026 West Java's governor halted construction of BDx's AI campus in Purwakarta, near the Jatiluhur dam, until environmental and building permits are in place."
+        source: "The Jakarta Post"
+        url: "https://www.thejakartapost.com/business/2026/09/30/govt-suspends-bdx-data-center-project-in-west-java-amid-environmental-concern"
+        date: "2026-09-30"

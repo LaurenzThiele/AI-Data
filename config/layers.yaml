@@ -215,7 +215,7 @@ layers:
   - id: cdd
     name: Cooling degree days (base 18 °C)
     theme: cooling
-    units: "°C·day/yr"
+    units: "°C days/yr"
     direction: lower_is_better
     method: raster_zonal
     raster: cdd

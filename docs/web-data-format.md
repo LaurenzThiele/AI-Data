@@ -1,6 +1,6 @@
 # Web data format
 
-`make export` (`dcsite export`) writes four static files to `web/public/data/`. The web app
+`make export` (`dcsite export`) writes five static files to `web/public/data/`. The web app
 loads them at startup and needs no server-side code. Total size is **≈ 8.9 MB**; the export
 fails if it goes over the 15 MB budget.
 
@@ -10,6 +10,7 @@ fails if it goes over the 15 MB budget.
 | `meta.json` | ≈ 0.1 MB | layers, themes, presets, constraints, lookup tables, attribution |
 | `basemap.geojson` | ≈ 1.6 MB | Natural Earth admin-0 countries, simplified (0.04°), 3-decimal coordinates |
 | `ai_sites.json` | ≈ 14 kB | existing AI compute sites for the map overlay (Epoch AI GPU clusters) |
+| `country_notes.json` | small | curated, sourced context notes per country (optional) |
 
 ## `cells.parquet`
 
@@ -42,7 +43,8 @@ There is one `n_` and one `v_` column for each `meta.layers[].id`.
   "constraints": [{ "id", "label", "indicator", "op": ">" | "<" | ">=" | "<=", "value", "default" }],
   "countries": [..], "country_iso3": [..], "regions": [..], "places": [..],
   "ranking": { "min_cells_region": 3, "top_n": 20 },
-  "attribution": [..]
+  "attribution": [..],
+  "country_dc": [..]              // cleaned ATLAS data centres per country, aligned with "countries"
 }
 ```
 
@@ -57,12 +59,28 @@ overlay toggle is hidden.
 ```json
 {
   "source": "Epoch AI, Data on GPU Clusters (CC BY)",
-  "fields": ["name", "owner", "country", "power_mw", "h100e", "since", "certainty", "lon", "lat", "n"],
-  "sites": [["xAI Colossus Memphis Phase 3", "xAI", "United States of America", 352.4, 275796, "2025-07", "Confirmed", -90.1185, 35.0692, 3], ..]
+  "fields": ["name", "owner", "country", "power_mw", "h100e", "since", "certainty", "lon", "lat", "n", "c"],
+  "sites": [["xAI Colossus Memphis Phase 3", "xAI", "United States of America", 352.4, 275796, "2025-07", "Confirmed", -90.1185, 35.0692, 3, 224], ..]
 }
 ```
 
-`power_mw` and `h100e` may be `null`; `since` is `YYYY-MM` or empty.
+`power_mw` and `h100e` may be `null`; `since` is `YYYY-MM` or empty. `c` is the index into
+`meta.countries` of the site's H3 cell (or a land neighbour), `-1` if none.
+
+## `country_notes.json`
+
+Generated from `config/country_notes.yaml`, which is curated by hand. Every note must carry
+`text`, `source`, an `https` `url` and a `date`; the export fails on a note without them. The
+notes are context for the country panel only and do not feed the score.
+
+```json
+{
+  "accessed": "2026-12-14",
+  "countries": {
+    "URY": { "name": "Uruguay", "notes": [{ "text": "..", "source": "..", "url": "https://..", "date": "2024-05" }] }
+  }
+}
+```
 
 ## Recomputing the score in the browser
 

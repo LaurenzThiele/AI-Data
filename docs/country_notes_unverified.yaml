@@ -1,0 +1,377 @@
+# UNVERIFIED drafts of country notes. NOT published in the app.
+#
+# Collected on 2026-12-14 from web search result snippets; the source pages could not be
+# opened from the build environment, and some URLs were reconstructed. Check each note
+# against its page before moving it into config/country_notes.yaml.
+collected: '2026-12-14'
+countries:
+  DNK:
+    name: Denmark
+    notes:
+    - text: Gefion, an AI supercomputer with 1,528 Nvidia H100 GPUs funded by the Novo Nordisk Foundation
+        and EIFO, was inaugurated in October 2024 and is hosted by Digital Realty.
+      source: NVIDIA
+      url: https://blogs.nvidia.com/blog/denmark-sovereign-ai-supercomputer/
+      date: 2024-10
+    - text: Grid operator Energinet paused new large grid-connection agreements in March 2026 after connection
+        requests reached about 60 GW, against peak demand of about 7 GW.
+      source: The Next Web
+      url: https://thenextweb.com/news/denmark-data-centre-grid-pause-ai-energy
+      date: '2026-05-04'
+    - text: In October 2026 parliament adopted an emergency grid plan that places most data centres at
+        the back of the grid-connection queue.
+      source: Data Center Dynamics
+      url: https://www.datacenterdynamics.com/en/news/danish-parliament-adopts-emergency-plan-for-electricity-grid-puts-data-centers-at-the-back-of-queue/
+      date: 2026-10
+  IRL:
+    name: Ireland
+    notes:
+    - text: Data centres used 23% of Ireland's metered electricity in 2025, up from just over a fifth
+        in 2024, according to the Central Statistics Office.
+      source: The Irish Times
+      url: https://www.irishtimes.com/business/2026/07/07/data-centres-account-for-almost-one-quarter-of-irish-electricity-usage-in-2025/
+      date: '2026-07-07'
+    - text: In December 2025 the energy regulator ruled that new data centres can only connect to the
+        grid if they provide on-site or nearby generation or storage matching their demand.
+      source: The Irish Times
+      url: https://www.irishtimes.com/business/2025/12/12/new-data-centres-must-generate-and-supply-electricity-to-wider-market-regulator-rules/
+      date: '2025-12-12'
+  CHE:
+    name: Switzerland
+    notes:
+    - text: Swiss data centres used about 2.1 TWh in 2024, 3.6% of national electricity use; the federal
+        energy office expects 2.5 to 3.2 TWh by 2030.
+      source: Swiss Federal Office of Energy
+      url: https://www.admin.ch/de/newnsb/GV-_d7OgIlqjfQDGZqbkN
+      date: '2026-05-07'
+    - text: A VSE and Deloitte study projected that data centres could need 2.5 to 7.0 TWh a year by 2050,
+        up to 10% of Swiss electricity demand.
+      source: Le Temps
+      url: https://www.letemps.ch/en/cyber/artificial-intelligence/data-centres-could-account-for-10-of-switzerland-s-electricity-consumption-by-2050
+      date: 2026-11
+  FIN:
+    name: Finland
+    notes:
+    - text: Google announced a 2-year, 13 billion euro AI infrastructure investment in September 2026,
+        expanding Hamina and adding sites in Kajaani, Vaala and Muhos.
+      source: Google Cloud Press Corner
+      url: https://www.googlecloudpresscorner.com/2026-09-09-Google-Deepens-Commitment-to-Finland-with-Two-Year-EUR13-Billion-investment-in-AI-Infrastructure
+      date: '2026-09-09'
+    - text: Nebius announced in March 2026 an AI data centre of up to 310 MW in Lappeenranta, valued at
+        about US$10 billion.
+      source: Reuters via The Star
+      url: https://www.thestar.com.my/tech/tech-news/2026/03/31/nebius-furthers-european-expansion-with-10-billion-ai-data-centre-in-finland
+      date: '2026-03-31'
+  GBR:
+    name: United Kingdom
+    notes:
+    - text: The government has named AI Growth Zones in Oxfordshire (Culham), the North East, North Wales,
+        South Wales and Scotland, announced between April 2025 and January 2026.
+      source: GOV.UK
+      url: https://www.gov.uk/government/collections/ai-growth-zones
+      date: 2026-01
+    - text: The North East AI Growth Zone, confirmed in September 2025, includes a site set to host the
+        launch of OpenAI's Stargate UK.
+      source: Computer Weekly
+      url: https://www.computerweekly.com/news/366631325/Government-confirms-North-East-as-location-of-second-AI-Growth-Zone
+      date: 2025-09
+  NZL:
+    name: New Zealand
+    notes:
+    - text: Microsoft opened New Zealand's first hyperscale cloud region in Auckland in December 2024.
+      source: Microsoft
+      url: https://news.microsoft.com/source/asia/2024/12/11/new-zealands-first-hyperscale-cloud-is-open-for-business/
+      date: '2024-12-11'
+    - text: A July 2026 BMI report said AWS opened its Auckland region in September 2025 and estimated
+        about 172 MW of live data-centre capacity, excluding hyperscalers' own sites.
+      source: BMI via interest.co.nz
+      url: https://www.interest.co.nz/sites/default/files/2026-07/BMI%20New%20Zealand%20Data%20Centre%20Overview_%20Renewable%20Power%20Supports%20Digital%20Growth%20-%2025%20Jul%202026.pdf
+      date: '2026-07-25'
+  SWE:
+    name: Sweden
+    notes:
+    - text: Brookfield announced up to SEK 95 billion (about US$10 billion) in June 2025 for a large AI
+        data centre in Strängnäs, with capacity of up to 750 MW.
+      source: Brookfield
+      url: https://bam.brookfield.com/press-releases/brookfield-advance-ai-infrastructure-sweden-through-sek-95-billion-investment
+      date: '2025-06-04'
+  NOR:
+    name: Norway
+    notes:
+    - text: 'OpenAI announced Stargate Norway in July 2025: an AI data centre near Narvik built by Nscale
+        with Aker, initially 230 MW and running on renewable power.'
+      source: OpenAI
+      url: https://openai.com/index/introducing-stargate-norway/
+      date: '2025-07-31'
+    - text: In September 2025 Microsoft signed a 5-year deal worth about US$6.2 billion for AI capacity
+        from the Nscale and Aker joint venture in Narvik.
+      source: Bloomberg
+      url: https://www.bloomberg.com/news/articles/2025-09-17/microsoft-inks-6-billion-deal-to-rent-compute-from-nscale-aker
+      date: '2025-09-17'
+    - text: In April 2026 Bloomberg reported that Microsoft was taking over the Narvik capacity that had
+        been planned for OpenAI's Stargate Norway.
+      source: Bloomberg
+      url: https://www.bloomberg.com/news/articles/2026-04-14/microsoft-takes-over-norway-openai-data-center-capacity
+      date: '2026-04-14'
+  ISL:
+    name: Iceland
+    notes:
+    - text: Landsvirkjun signed a 12 MW power deal with Borealis in 2026 and said data centres use about
+        70 MW, roughly 3.5% of Iceland's electricity consumption.
+      source: Landsvirkjun
+      url: https://www.landsvirkjun.com/news/borealis-and-landsvirkjun-sign-a-12-mw-power-purchasing-agreement
+      date: 2026-06
+  NLD:
+    name: Netherlands
+    notes:
+    - text: In February 2022 the government paused new hyperscale data centres over 10 hectares and 70
+        MW while national planning rules were drawn up (older source).
+      source: DutchNews.nl
+      url: https://www.dutchnews.nl/news/2022/02/dutch-call-a-halt-to-new-massive-data-centres-while-rules-are-worked-out
+      date: 2022-02
+  ESP:
+    name: Spain
+    notes:
+    - text: Aragon has fast-tracked over a dozen large data-centre projects, including for Microsoft,
+        making it one of Europe's fastest-growing hubs; critics question the oversight.
+      source: Reuters via Khaleej Times
+      url: https://www.khaleejtimes.com/business/fast-track-permits-turn-spains-aragon-into-a-70-billion-data-centre-magnet-at-what-cost
+      date: '2026-10-06'
+  PRT:
+    name: Portugal
+    notes:
+    - text: Start Campus's Sines site is operational as an AI data centre with Nscale-owned chips used
+        by Microsoft, and is planned to reach 1.2 GW by 2030.
+      source: Epoch AI
+      url: https://epoch.ai/data/ai-data-centers/directory/start-campus-sines-data-campus
+      date: '2026-07-25'
+  DEU:
+    name: Germany
+    notes:
+    - text: Deutsche Telekom and Nvidia launched an Industrial AI Cloud in November 2025 with 10,000 Nvidia
+        GPUs in a Munich data centre, for customers from early 2026.
+      source: Deutsche Telekom
+      url: https://www.telekom.com/en/newsroom/latest-updates/media-information/2025/11/ai-sovereignty-for-germany-and-europe
+      date: 2025-11
+    - text: The Energy Efficiency Act requires data centres of 300 kW or more opened before July 2026
+        to reach a PUE of 1.5 from mid-2027 and 1.3 by mid-2030.
+      source: Mayer Brown
+      url: https://www.mayerbrown.com/en/insights/publications/2024/02/sustainable-data-centers-the-german-energy-efficiency-act-what-data-center-operators-need-to-consider-now-and-in-the-future
+      date: 2024-02
+  FRA:
+    name: France
+    notes:
+    - text: At the February 2025 AI Action Summit, France announced 109 billion euros of AI investment
+        commitments, most of it for AI data centres.
+      source: SiliconANGLE
+      url: https://siliconangle.com/2025/02/10/france-announces-e109b-investment-boost-ai-ecosystem/
+      date: '2025-02-10'
+    - text: The package included a UAE-backed plan to invest 30 to 50 billion euros in a data-centre campus
+        in France, including a 1 GW AI data centre.
+      source: Bloomberg
+      url: https://www.bloomberg.com/news/articles/2025-02-09/france-to-announce-109-billion-in-ai-investments-macron-says
+      date: '2025-02-09'
+  MYS:
+    name: Malaysia
+    notes:
+    - text: Since 14 July 2025 exports, transhipment and transit of US-origin high-performance AI chips
+        from Malaysia require a Strategic Trade Permit.
+      source: Ministry of Investment, Trade and Industry
+      url: https://www.miti.gov.my/miti/resources/Media%20Release/[FINAL]%5FMITI%5FPress%5FStmt%5FMalaysia%5FRegulates%5FTrade%5Fof%5FUS%5FAI%5FChips%5F2025-07-14.pdf
+      date: '2025-07-14'
+    - text: Johor, Malaysia's main data-centre hub, was reported in November 2025 to be tightening approvals
+        for new data centres over water supply concerns.
+      source: Bloomberg
+      url: https://www.bloomberg.com/news/articles/2025-11-26/malaysia-s-data-center-hub-tightens-approvals-on-water-worries
+      date: '2025-11-26'
+  SGP:
+    name: Singapore
+    notes:
+    - text: Singapore's Green Data Centre Roadmap, launched in May 2024, aims to add at least 300 MW of
+        data-centre capacity in the near term.
+      source: IMDA
+      url: https://mddi.gov.sg/files/Speeches%202024/1__Factsheet_IMDA_Green_DC_Roadmap.pdf
+      date: '2024-05-30'
+    - text: In August 2026 the authorities provisionally allocated 200 MW of new data-centre capacity
+        to 4 operators under the second Call for Application.
+      source: Economic Development Board
+      url: https://www.edb.gov.sg/content/dam/edb-en/about-edb/media-releases/news/four-data-centre-proposals-selected-as-part-of-second-data-centre/Fact%20Sheet%20-Four%20data%20centre%20proposals%20selected%20as%20part%20of%20second%20data%20centre.pdf
+      date: '2026-08-21'
+  IND:
+    name: India
+    notes:
+    - text: Google announced in October 2025 a US$15 billion AI hub in Visakhapatnam, Andhra Pradesh,
+        with gigawatt-scale data-centre capacity, working with AdaniConneX and Airtel.
+      source: Google
+      url: https://blog.google/intl/en-in/company-news/our-first-ai-hub-in-india-powered-by-a-15-billion-investment/
+      date: '2025-10-14'
+    - text: The IndiaAI Mission said in February 2026 it would add 20,000 GPUs to the 38,000 already available
+        through its national compute programme.
+      source: Digital India (MeitY)
+      url: https://www.digitalindia.gov.in/press_release/india-to-add-20000-gpus-beyond-existing-38000-to-strengthen-national-ai-infrastructure-announces-meity-minister-shri-ashwini-vaishnaw-at-day-two-of-india-ai-impact-summit-2026/
+      date: 2026-02
+  JPN:
+    name: Japan
+    notes:
+    - text: SoftBank broke ground in April 2025 on an AI data centre in Tomakomai, Hokkaido, with planned
+        power capacity of over 300 MW.
+      source: SoftBank
+      url: https://www.softbank.jp/en/sbnews/entry/20250501_01
+      date: '2025-05-01'
+    - text: SoftBank said in February 2026 that the Tomakomai site, supported by a METI subsidy, was under
+        construction and due to start operating in fiscal 2026.
+      source: SoftBank
+      url: https://www.softbank.jp/en/sbnews/entry/20260225_01
+      date: '2026-02-25'
+  KOR:
+    name: South Korea
+    notes:
+    - text: SK Group and AWS announced in June 2025 a roughly 7 trillion won AI data centre in Ulsan,
+        targeting 100 MW by 2029.
+      source: Reuters via AOL
+      url: https://www.aol.com/news/south-korea-says-sk-amazon-073607298.html
+      date: 2025-06
+    - text: In September 2026 SK's chairman said the Ulsan AI data centre expansion was nearing 900 MW.
+      source: The Korea Times
+      url: https://www.koreatimes.co.kr/business/tech-science/20260913/sk-chairman-says-ulsan-ai-data-center-expansion-nearing-900-megawatts
+      date: '2026-09-13'
+    - text: SK Telecom signed an MoU with OpenAI in October 2025 for an AI data centre in Korea's southwest
+        region as part of Stargate Korea.
+      source: DIGITIMES
+      url: https://apps.digitimes.com/news/a20251001PR200/sk-group-openai-2025.html
+      date: '2025-10-01'
+  SAU:
+    name: Saudi Arabia
+    notes:
+    - text: HUMAIN, owned by the Public Investment Fund, and Nvidia announced in May 2025 a partnership
+        to build AI factories, starting with 18,000 Nvidia Grace Blackwell chips.
+      source: NVIDIA
+      url: https://nvidianews.nvidia.com/news/humain-and-nvidia-announce-strategic-partnership-to-build-ai-factories-of-the-future-in-saudi-arabia
+      date: '2025-05-13'
+  ARE:
+    name: United Arab Emirates
+    notes:
+    - text: OpenAI, G42, Oracle, Nvidia and others announced Stargate UAE in May 2025, a 1 GW cluster
+        in Abu Dhabi with the first 200 MW due in 2026.
+      source: TechCrunch
+      url: https://techcrunch.com/2025/05/22/openai-teams-up-with-cisco-oracle-to-build-uae-data-center/
+      date: '2025-05-22'
+    - text: In December 2026 G42's Khazna said construction of the 2 buildings delivering the first 200
+        MW of the 5 GW UAE-US AI Campus was complete.
+      source: The National
+      url: https://www.thenationalnews.com/future/technology/2026/12/08/uaeus-ai-campus-completes-two-buildings-for-first-200-megawatts/
+      date: '2026-12-08'
+  BRA:
+    name: Brazil
+    notes:
+    - text: TikTok announced in December 2025 its first Latin American data centre, at the Pecém complex
+        in Ceará, with investment of over R$200 billion and wind power supply.
+      source: TikTok Newsroom
+      url: https://newsroom.tiktok.com/tiktok-anuncia-seu-primeiro-data-center-na-america-latina-com-investimento-superior-a-200-billhoes?lang=pt-BR
+      date: '2025-12-04'
+    - text: A provisional measure signed in September 2025 created Redata, a special tax regime for data-centre
+        investment in Brazil.
+      source: Agência Gov
+      url: https://agenciagov.ebc.com.br/noticias/202509/medida-provisoria-cria-o-redata-que-estimula-datacenters-e-impulsiona-economia-digital-no-brasil
+      date: 2025-09
+  CHL:
+    name: Chile
+    notes:
+    - text: After a court partly reversed its permit over aquifer and water concerns, Google said in 2024
+        it would pause its Cerrillos data centre and restart approval with a revised design.
+      source: AP via PBS
+      url: https://www.pbs.org/newshour/world/google-to-pause-plans-for-big-data-center-in-chile-over-water-worries
+      date: 2024-09
+    - text: The government presented a National Data Centre Plan for 2024 to 2030 in December 2024, led
+        by the science ministry.
+      source: Data Center Dynamics
+      url: https://www.datacenterdynamics.com/es/noticias/chile-presenta-su-plan-nacional-de-data-centers/
+      date: 2024-12
+  MEX:
+    name: Mexico
+    notes:
+    - text: A Microsoft data centre in Colón, Querétaro, ran on gas generators for at least part of 2024
+        because its grid connection was delayed.
+      source: Rest of World
+      url: https://restofworld.org/2025/ai-energy-supply-data-centers/
+      date: 2025-09
+  KEN:
+    name: Kenya
+    notes:
+    - text: Microsoft and G42 announced in May 2024 a US$1 billion initiative including a geothermal-powered
+        data centre in Olkaria to host a new East Africa Azure cloud region.
+      source: Microsoft
+      url: https://news.microsoft.com/source/2024/05/22/microsoft-and-g42-announce-1-billion-comprehensive-digital-ecosystem-initiative-for-kenya/
+      date: '2024-05-22'
+    - text: Kenya launched its National AI Strategy 2025 to 2030 in March 2025.
+      source: Ministry of Information, Communications and the Digital Economy
+      url: https://ict.go.ke/kenyas-artificial-intelligence-ai-strategy-2025-2030-launched-kicc-nairobi
+      date: 2025-03
+  ZAF:
+    name: South Africa
+    notes:
+    - text: Microsoft announced in March 2025 a further R5.4 billion investment in South African data-centre
+        infrastructure, on top of R20.4 billion invested over the previous 3 years.
+      source: Engineering News
+      url: https://www.engineeringnews.co.za/article/microsoft-announces-a-further-r54bn-investment-in-south-africa-2025-03-06
+      date: '2025-03-06'
+  VNM:
+    name: Vietnam
+    notes:
+    - text: Viettel opened 2 AI data centres in Hanoi and Ho Chi Minh City in December 2026 with 60 MW,
+        and targets 350 MW by 2030.
+      source: TechNode Global
+      url: https://technode.global/2026/12/09/vietnams-telco-viettel-opens-2-ai-data-centers-of-60-mw-targets-350-mw-by-2030/
+      date: '2026-12-09'
+    - text: Nvidia and Vietnam's government signed an agreement in December 2024 to set up an AI research
+        centre and an AI data centre in the country.
+      source: Reuters via AOL
+      url: https://www.aol.com/nvidia-signs-ai-cooperation-agreement-114600114.html
+      date: 2024-12
+  THA:
+    name: Thailand
+    notes:
+    - text: Thailand's Board of Investment approved 7 data-centre projects worth over 96 billion baht
+        in January 2026.
+      source: The Nation
+      url: https://www.nationthailand.com/business/tech/40061267
+      date: 2026-01
+  AUS:
+    name: Australia
+    notes:
+    - text: AEMO forecasts data-centre electricity use in the main grid to triple to about 15 TWh by 2029-30,
+        7.8% of consumption, and reach about 34 TWh by 2035-36.
+      source: iTnews
+      url: https://www.itnews.com.au/news/aemo-predicts-seven-fold-rise-in-data-centre-power-use-over-next-decade-628396
+      date: '2026-08-25'
+    - text: OpenAI and NextDC signed an MoU in December 2025 for an AI campus at NextDC's S7 site in Eastern
+        Creek, Western Sydney, valued at about A$7 billion.
+      source: Information Age (ACS)
+      url: https://ia.acs.org.au/article/2025/openai--nextdc-ink--7b-australian-data-centre-deal.html
+      date: 2025-12
+  CAN:
+    name: Canada
+    notes:
+    - text: Canada launched a 2 billion dollar Sovereign AI Compute Strategy in December 2024, including
+        funding for new or expanded data centres.
+      source: Innovation, Science and Economic Development Canada
+      url: https://www.canada.ca/en/innovation-science-economic-development/news/2024/12/canada-to-drive-billions-in-investments-to-build-domestic-ai-compute-capacity-at-home.html
+      date: 2024-12
+    - text: Alberta's grid operator capped new large loads such as data centres at 1,200 MW through 2028
+        in June 2025, as connection requests far exceeded what the grid could serve.
+      source: AESO
+      url: https://www.aeso.ca/aeso/media/aeso-announces-interim-approach-to-large-load-connections
+      date: '2025-06-04'
+  USA:
+    name: United States of America
+    notes:
+    - text: Executive Order 14318 of July 2025 directs agencies to speed federal permitting for AI data-centre
+        projects adding over 100 MW of load.
+      source: The White House
+      url: https://www.whitehouse.gov/presidential-actions/2025/07/accelerating-federal-permitting-of-data-center-infrastructure/
+      date: '2025-07-23'
+    - text: Oracle and OpenAI were reported in March 2026 to have dropped plans to expand the Stargate
+        campus in Abilene, Texas, beyond its committed 1.2 GW.
+      source: The Register
+      url: https://www.theregister.com/2026/03/07/openai_oracle_dc/
+      date: '2026-03-07'

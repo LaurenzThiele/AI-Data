@@ -35,7 +35,7 @@ Every source is downloaded by `dcsite download` and verified against the SHA-256
 | Id | Indicator | Theme | Units | Direction | Method | How it is built |
 |---|---|---|---|---|---|---|
 | `t_mean` | Mean annual air temperature | cooling | °C | ↓ lower is better | raster_zonal | ERA5 1991–2020 mean 2 m temperature, bilinearly interpolated from 0.25° to 5′ and downscaled with a 6.5 K/km lapse rate from ERA5 model orography to ETOPO5 relief. |
-| `cdd` | Cooling degree days (base 18 °C) | cooling | °C·day/yr | ↓ lower is better | raster_zonal | Sum over months of max(0, T_month − 18 °C) × days in month, from downscaled T. |
+| `cdd` | Cooling degree days (base 18 °C) | cooling | °C days/yr | ↓ lower is better | raster_zonal | Sum over months of max(0, T_month − 18 °C) × days in month, from downscaled T. |
 | `wetbulb` | Warmest-month wet-bulb temperature | cooling | °C | ↓ lower is better | raster_zonal | Wet-bulb temperature of the warmest month (Stull 2011) from downscaled ERA5 1991–2020 temperature and relative humidity derived from the ERA5 dew point. It sets the limit for evaporative and free cooling: humid heat costs more to reject than dry heat. |
 | `solar` | Solar PV power potential (PVOUT) | energy | kWh/kWp/yr | ↑ higher is better | raster_zonal | Global Solar Atlas long-term yearly PV output of a reference system, averaged to 5′. North of 65°N (outside the atlas) a clear-sky × cloud GHI estimate is scaled to PVOUT units by the median PVOUT/GHI ratio of 55–65°N. |
 | `wind` | Wind resource (10 m mean wind speed) | energy | m/s | ↑ higher is better | raster_zonal | ERA5 1991–2020 mean 10 m wind speed (mean of hourly speeds). Hub-height resource is higher, but the ranking is similar; 0.25° misses ridge- and gap-scale effects. |

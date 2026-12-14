@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   cellRank,
   exclusionMask,
+  groupThemeProfile,
   rankGroups,
+  rankWithin,
   scoreRange,
   themeScores,
   topPlaces,
@@ -89,5 +91,30 @@ describe('rankings', () => {
     const [a, b] = scoreRange(s, 0, 1);
     expect(a).toBeCloseTo(0.2);
     expect(b).toBeCloseTo(0.8);
+  });
+});
+
+describe('country focus helpers', () => {
+  const scores = new Float32Array([0.9, 0.5, 0.7, NaN, 0.6]);
+  const groups = new Uint16Array([0, 0, 1, 1, 1]);
+  const place = new Uint16Array([0, 1, 2, 3, 4]);
+
+  it('topPlaces can be limited to one group', () => {
+    const within = topPlaces(scores, place, 5, { groups, index: 1 });
+    expect(within.map((p) => p.cell)).toEqual([2, 4]);
+    expect(topPlaces(scores, place, 1)[0].cell).toBe(0);
+  });
+
+  it('rankWithin ranks a cell inside its own group', () => {
+    expect(rankWithin(scores, groups, 2)).toBe(1);
+    expect(rankWithin(scores, groups, 4)).toBe(2);
+    expect(rankWithin(scores, groups, 3)).toBeNull();
+  });
+
+  it('groupThemeProfile averages the group top decile', () => {
+    const themes = { a: new Float32Array([0.1, 0.2, 0.3, 0.4, 0.5]) };
+    // group 1 has two scored cells; the top 10 % rounds up to its best cell (index 2)
+    expect(groupThemeProfile(scores, groups, 1, themes).a).toBeCloseTo(0.3);
+    expect(Number.isNaN(groupThemeProfile(scores, groups, 7, themes).a)).toBe(true);
   });
 });

@@ -17,6 +17,8 @@ map shows how the answer changes with your priorities.**
 
 ![The app: balanced weights, top hotspots in Uruguay, Northern Europe and Ireland, with Epoch AI compute sites as dots](docs/img/app-overview.jpg)
 
+![Country focus: Indonesia, its best areas and the country panel with sourced context](docs/img/app-country.jpg)
+
 <p align="center"><img src="docs/img/presets.gif" width="720" alt="Cycling through the five presets: balanced, green energy, low latency, low risk, cool climate"></p>
 
 ---
@@ -95,7 +97,7 @@ flowchart LR
         EN[Ember via OWID<br/>grid carbon]
         GV[WGI via V-Dem<br/>stability]
         CF[Cloudflare PoPs]
-        DC[(ATLAS data-centre map ·<br/>Epoch AI GPU clusters<br/>validation and overlay)]
+        DC[(ATLAS data-centre map<br/>and Epoch AI GPU clusters<br/>validation and overlay)]
     end
     subgraph Pipeline["Python pipeline (dcsite)"]
         G[H3 res-4 land grid<br/>81,723 cells]
@@ -154,6 +156,12 @@ flowchart LR
   coordinates, dot area proportional to power, with name, owner, MW and H100-equivalents on hover.
 - **Constraint toggles, top-20 hotspots and a country table.** Hotspots are grouped by nearest
   city, so one metro doesn't fill the list.
+- **Country focus.** Pick any country (search box or the country table) to zoom to it, fade the
+  rest of the world and rank its best areas. A country panel shows its score and world rank, the
+  theme profile of its best 10 % of hexagons, how many data centres and AI compute sites it has
+  today, what the index cannot see, and curated context notes with sources
+  ([`config/country_notes.yaml`](config/country_notes.yaml)). This answers questions like "if
+  Indonesia builds, where?" even when the national score is modest.
 - **Click any hexagon** for a detail panel with a factor chart, raw values with units and
   percentiles, its rank, and its rank stability under random weights.
 - **Methodology and attribution dialog, keyboard-accessible controls, mobile layout.** The

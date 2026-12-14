@@ -57,7 +57,9 @@ button, input { font: inherit; color: inherit; }
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.94) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0) 100%);
 }
 
-#readout { position: absolute; left: var(--s5); top: var(--s4); z-index: 2; pointer-events: none; max-width: 46vw; }
+#readout { position: absolute; right: var(--s5); top: var(--s4); z-index: 2; pointer-events: none; max-width: 46vw; text-align: right; }
+/* The open detail panel repeats the figure; keep the readout from peeking out beside it. */
+#map-wrap:has(#detail:not([hidden])) #readout { visibility: hidden; }
 #readout p { margin: 0; }
 .ro-score {
   font-size: var(--fs-display); line-height: 0.86; font-stretch: 125%; font-weight: 800; letter-spacing: -0.045em;
@@ -66,9 +68,9 @@ button, input { font: inherit; color: inherit; }
 #readout .ro-place { font-size: var(--fs-lead); font-weight: 600; margin-top: var(--s3); }
 #readout .ro-note { font-size: var(--fs-small); color: var(--muted); margin-top: 2px; }
 
-#masthead { position: absolute; right: var(--s5); top: var(--s4); z-index: 2; text-align: right; }
-#masthead h1 { margin: 0; font-size: var(--fs-h); line-height: 1.05; font-stretch: 125%; font-weight: 800; letter-spacing: -0.02em; }
-.mast-sub { margin: var(--s1) 0 var(--s2); color: var(--muted); font-size: var(--fs-small); }
+#masthead { position: absolute; left: var(--s5); top: var(--s4); z-index: 2; max-width: 44vw; }
+#masthead h1 { margin: 0; font-size: var(--fs-h2); line-height: 1; font-stretch: 125%; font-weight: 800; letter-spacing: -0.02em; }
+.mast-sub { margin: var(--s2) 0 var(--s2); color: var(--muted); font-size: var(--fs-lead); }
 .link { background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; font-size: var(--fs-small); font-weight: 600; }
 
 #legend {
@@ -199,6 +201,26 @@ table.raw td:last-child, table.raw th:last-child { text-align: right; }
 .ranking li:first-child .sub { color: var(--ink); }
 .ranking .score { grid-area: score; align-self: center; font-variant-numeric: tabular-nums; font-size: var(--fs-small); }
 .perf { margin: var(--s2) 0 0; font-size: var(--fs-cap); color: var(--muted); }
+.ranking li.empty { background: transparent; padding: var(--s2) var(--s5) var(--s2) 0; font-size: var(--fs-small); color: var(--muted); }
+
+/* country focus */
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.focus-bar { display: flex; gap: var(--s2); align-items: center; margin: 0 var(--s5) var(--s2) 0; }
+.focus-bar input {
+  flex: 1; min-width: 0; height: 32px; padding: 0 var(--s2); border: 1px solid var(--hair); border-radius: var(--r-sm);
+  background: var(--room); font-size: var(--fs-small);
+}
+.focus-bar input:focus-visible { outline-offset: 0; }
+.cta {
+  margin-top: var(--s3); background: var(--ink); color: var(--room); border: 0; border-radius: var(--r-sm);
+  padding: 8px 12px; font-size: var(--fs-small); font-weight: 600; cursor: pointer; min-height: 36px;
+}
+.cta:hover { background: #2a2d31; }
+.back { display: block; margin-bottom: var(--s2); }
+.facts, .notes { margin: 0; padding-left: 18px; font-size: var(--fs-small); line-height: 1.45; }
+.facts li, .notes li { margin: 0 0 var(--s2); }
+.facts b { font-variant-numeric: tabular-nums; }
+.notes a { color: var(--ink); text-underline-offset: 2px; font-size: var(--fs-cap); white-space: nowrap; }
 
 /* ------------------------------------------------------------------ about dialog */
 dialog {
@@ -224,11 +246,11 @@ dialog code { background: var(--stone); padding: 1px 4px; border-radius: 3px; }
   :root { --fs-display: 56px; }
   #app { grid-template-rows: minmax(0, 1fr) auto; }
   #scrim { height: 150px; }
-  #readout { left: var(--s4); top: var(--s3); max-width: 60vw; }
+  #readout { right: var(--s4); top: var(--s3); max-width: 44vw; }
   #readout .ro-place { font-size: var(--fs-body); margin-top: var(--s2); }
   #readout .ro-note { display: none; }
-  #masthead { right: var(--s4); top: var(--s3); max-width: 38vw; }
-  #masthead h1 { font-size: 13px; }
+  #masthead { left: var(--s4); top: var(--s3); max-width: 52vw; }
+  #masthead h1 { font-size: 18px; }
   .mast-sub { display: none; }
   #legend { width: 176px; left: var(--s2); bottom: var(--s2); padding: var(--s2); }
   .legend-excl { display: none; }
@@ -242,6 +264,9 @@ dialog code { background: var(--stone); padding: 1px 4px; border-radius: 3px; }
   }
   .presets { grid-template-columns: 1fr 1fr; }
   .chip, .tabs button { min-height: 44px; }
+  .focus-bar { margin-right: var(--s4); }
+  .focus-bar input { height: 44px; font-size: 16px; }
+  .cta { min-height: 44px; }
   .ranking li > button { min-height: 52px; }
   .faders { grid-template-columns: 1fr; gap: 0; }
   .slider { grid-template-columns: 118px 1fr 24px; grid-template-rows: auto; align-items: center; justify-items: stretch; text-align: left; }

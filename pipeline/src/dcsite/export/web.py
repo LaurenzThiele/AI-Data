@@ -22,10 +22,11 @@ from pathlib import Path
 import h3
 import numpy as np
 import pandas as pd
+import yaml
 
 from dcsite import __version__
 from dcsite.config import load_registry, load_scoring
-from dcsite.paths import WEB_DATA_DIR, scores_path
+from dcsite.paths import CONFIG_DIR, WEB_DATA_DIR, scores_path
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +48,28 @@ ATTRIBUTION = [
     "Linke turbidity (Remund et al.) via pvlib",
     "AI compute sites: Epoch AI, Data on GPU Clusters (CC BY)",
 ]
+
+
+def country_index_for_points(
+    lat: np.ndarray, lon: np.ndarray, cell_country: dict[str, int], res: int
+) -> np.ndarray:
+    """Country index of each point via its H3 cell; a ring-1 neighbour if the cell is not land.
+
+    Returns -1 where neither the cell nor any neighbour is in the grid (e.g. far offshore).
+    """
+    out = np.full(len(lat), -1, dtype="int32")
+    for k, (la, lo) in enumerate(zip(lat, lon, strict=True)):
+        if not (np.isfinite(la) and np.isfinite(lo)):
+            continue
+        cell = h3.latlng_to_cell(float(la), float(lo), res)
+        if cell in cell_country:
+            out[k] = cell_country[cell]
+            continue
+        for nb in h3.grid_disk(cell, 1):
+            if nb in cell_country:
+                out[k] = cell_country[nb]
+                break
+    return out
 
 
 def _codes(series: pd.Series) -> tuple[np.ndarray, list[str]]:
@@ -136,7 +159,7 @@ def write_basemap(out_dir: Path, tolerance_deg: float = 0.04) -> Path:
     return path
 
 
-def write_ai_sites(out_dir: Path) -> Path:
+def write_ai_sites(out_dir: Path, cell_country: dict[str, int] | None = None, res: int = 4) -> Path:
     """Epoch AI GPU-cluster sites with site-level coordinates, as compact JSON for the overlay.
 
     Country-centroid placements are left out: a dot in the middle of a country would read as
@@ -149,6 +172,17 @@ def write_ai_sites(out_dir: Path) -> Path:
 
     def num(v: object, digits: int) -> float | None:
         return None if pd.isna(v) else round(float(str(v)), digits)
+
+    country = (
+        country_index_for_points(
+            sites["lat"].to_numpy(dtype="float64"),
+            sites["lon"].to_numpy(dtype="float64"),
+            cell_country,
+            res,
+        )
+        if cell_country is not None
+        else np.full(len(sites), -1)
+    )
 
     fields = ["name", "owner", "country", "power_mw", "h100e", "since", "certainty", "lon", "lat"]
     rows = [
@@ -163,18 +197,81 @@ def write_ai_sites(out_dir: Path) -> Path:
             num(r["lon"], 4),
             num(r["lat"], 4),
             int(str(r["n_entries"])),
+            int(c),
         ]
-        for r in sites.to_dict(orient="records")
+        for r, c in zip(sites.to_dict(orient="records"), country, strict=True)
     ]
     payload: dict[str, object] = {
         "source": "Epoch AI, Data on GPU Clusters (CC BY)",
-        "fields": [*fields, "n"],
+        "fields": [*fields, "n", "c"],
         "sites": rows,
     }
     path = out_dir / "ai_sites.json"
     path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
     log.info("ai_sites.json: %d sites", len(rows))
     return path
+
+
+NOTE_KEYS = ("text", "source", "url", "date")
+
+
+def load_country_notes(path: Path = CONFIG_DIR / "country_notes.yaml") -> dict[str, object]:
+    """Curated, sourced country notes (``config/country_notes.yaml``); empty if absent.
+
+    Every note needs ``text``, ``source``, an ``https`` ``url`` and a ``date``; the export
+    fails on a malformed note rather than publishing an unsourced claim.
+    """
+    if not path.exists():
+        return {"accessed": None, "countries": {}}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    countries = data.get("countries") or {}
+    for iso, entry in countries.items():
+        for note in entry.get("notes", []):
+            missing = [k for k in NOTE_KEYS if not str(note.get(k, "")).strip()]
+            if missing:
+                raise ValueError(f"country_notes {iso}: note missing {missing}: {note}")
+            if not str(note["url"]).startswith("https://"):
+                raise ValueError(f"country_notes {iso}: url must be https: {note['url']}")
+            if "·" in str(note["text"]):
+                raise ValueError(f"country_notes {iso}: interpunct in note text")
+    return {"accessed": data.get("accessed"), "countries": countries}
+
+
+def write_country_notes(out_dir: Path, iso3: list[str]) -> Path:
+    """Write the notes for countries present in the grid to ``country_notes.json``."""
+    notes = load_country_notes()
+    present = set(iso3)
+    countries = notes["countries"]
+    assert isinstance(countries, dict)
+    unknown = sorted(set(countries) - present)
+    if unknown:
+        log.warning("country_notes: ISO3 codes not in the grid, skipped: %s", unknown)
+    kept = {k: v for k, v in countries.items() if k in present}
+    payload = {"accessed": notes["accessed"], "countries": kept}
+    path = out_dir / "country_notes.json"
+    path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")))
+    log.info("country_notes.json: %d countries", len(kept))
+    return path
+
+
+def count_data_centres(scored: pd.DataFrame, countries: list[str], res: int) -> list[int]:
+    """Cleaned ATLAS facilities per country (index-aligned with ``meta.countries``)."""
+    from dcsite.validate.run import load_validation_points
+
+    pts = load_validation_points(res)
+    lookup = {name: k for k, name in enumerate(countries)}
+    cell_country = {
+        h: lookup[c]
+        for h, c in zip(scored["h3"].astype(str), scored["country"].astype(str), strict=True)
+    }
+    idx = country_index_for_points(
+        pts["lat"].to_numpy(dtype="float64"),
+        pts["lon"].to_numpy(dtype="float64"),
+        cell_country,
+        res,
+    )
+    counts = np.bincount(idx[idx >= 0], minlength=len(countries))
+    return [int(v) for v in counts]
 
 
 def export_web(res: int = 4, out_dir: Path = WEB_DATA_DIR) -> dict[str, int]:
@@ -186,7 +283,14 @@ def export_web(res: int = 4, out_dir: Path = WEB_DATA_DIR) -> dict[str, int]:
         out_dir / "cells.parquet", index=False, compression="snappy", row_group_size=len(table)
     )
     write_basemap(out_dir)
-    write_ai_sites(out_dir)
+    countries = meta["countries"]
+    assert isinstance(countries, list)
+    cell_country = dict(zip(table["h3"], table["c"].astype(int), strict=True))
+    write_ai_sites(out_dir, cell_country, res)
+    meta["country_dc"] = count_data_centres(scored, countries, res)
+    iso3 = meta["country_iso3"]
+    assert isinstance(iso3, list)
+    write_country_notes(out_dir, iso3)
     (out_dir / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")))
     keep = {".parquet", ".json", ".geojson"}
     sizes = {p.name: p.stat().st_size for p in out_dir.iterdir() if p.suffix in keep}

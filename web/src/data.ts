@@ -1,6 +1,6 @@
 /** Load the exported web assets (Parquet via hyparquet, JSON metadata). */
 import { parquetMetadata, parquetRead } from 'hyparquet';
-import type { AiSite, Cells, Meta } from './types';
+import type { AiSite, Cells, CountryNotes, Meta } from './types';
 
 const BASE = `${import.meta.env.BASE_URL}data/`;
 
@@ -16,14 +16,16 @@ export async function loadBasemap(): Promise<GeoJSON.FeatureCollection> {
   return (await res.json()) as GeoJSON.FeatureCollection;
 }
 
-type SiteRow = [string, string, string, number | null, number | null, string, string, number, number, number];
+type SiteRow = [
+  string, string, string, number | null, number | null, string, string, number, number, number, number?,
+];
 
 /** Existing AI compute sites; an empty list if the file is missing (the overlay is optional). */
 export async function loadAiSites(): Promise<AiSite[]> {
   const res = await fetch(`${BASE}ai_sites.json`);
   if (!res.ok) return [];
   const body = (await res.json()) as { sites: SiteRow[] };
-  return body.sites.map(([name, owner, country, powerMw, h100e, since, certainty, lon, lat, n]) => ({
+  return body.sites.map(([name, owner, country, powerMw, h100e, since, certainty, lon, lat, n, c]) => ({
     name,
     owner,
     country,
@@ -34,7 +36,20 @@ export async function loadAiSites(): Promise<AiSite[]> {
     lon,
     lat,
     n,
+    c: c ?? -1,
   }));
+}
+
+/** Curated country notes; empty if the file is missing (the notes are optional). */
+export async function loadCountryNotes(): Promise<CountryNotes> {
+  const empty: CountryNotes = { accessed: null, countries: {} };
+  try {
+    const res = await fetch(`${BASE}country_notes.json`);
+    if (!res.ok) return empty;
+    return (await res.json()) as CountryNotes;
+  } catch {
+    return empty;
+  }
 }
 
 type Column = ArrayLike<unknown>;

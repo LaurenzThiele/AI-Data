@@ -123,15 +123,52 @@ export interface PlaceRank {
 }
 
 /** Best cell per named place, top `n` places: "hotspots near <place>". */
-export function topPlaces(scores: Float32Array, place: Uint16Array, n = 20): PlaceRank[] {
+export function topPlaces(
+  scores: Float32Array,
+  place: Uint16Array,
+  n = 20,
+  within?: { groups: Uint16Array; index: number },
+): PlaceRank[] {
   const best = new Map<number, PlaceRank>();
   for (let i = 0; i < scores.length; i++) {
     const s = scores[i];
     if (!Number.isFinite(s)) continue;
+    if (within && within.groups[i] !== within.index) continue;
     const cur = best.get(place[i]);
     if (!cur || s > cur.score) best.set(place[i], { place: place[i], cell: i, score: s });
   }
   return [...best.values()].sort((a, b) => b.score - a.score).slice(0, n);
+}
+
+/** Rank of cell `i` among scored cells of the same group (1 = best), or null if unscored. */
+export function rankWithin(scores: Float32Array, groups: Uint16Array, i: number): number | null {
+  const s = scores[i];
+  if (!Number.isFinite(s)) return null;
+  let rank = 1;
+  for (let j = 0; j < scores.length; j++) {
+    if (groups[j] === groups[i] && scores[j] > s) rank++;
+  }
+  return rank;
+}
+
+/** Mean of each theme over a group's top-decile cells (by current score): the country profile. */
+export function groupThemeProfile(
+  scores: Float32Array,
+  groups: Uint16Array,
+  index: number,
+  themes: Record<string, Float32Array>,
+): Record<string, number> {
+  const members: number[] = [];
+  for (let i = 0; i < scores.length; i++) {
+    if (groups[i] === index && Number.isFinite(scores[i])) members.push(i);
+  }
+  members.sort((a, b) => scores[b] - scores[a]);
+  const top = members.slice(0, Math.max(1, Math.ceil(0.1 * members.length)));
+  const out: Record<string, number> = {};
+  for (const [id, arr] of Object.entries(themes)) {
+    out[id] = top.length ? top.reduce((sum, i) => sum + arr[i], 0) / top.length : NaN;
+  }
+  return out;
 }
 
 /** 1-based global rank of cell `i` among scored cells (1 = best). */

@@ -14,11 +14,14 @@ export interface MapState {
   selected: number | null;
   showExcluded: boolean;
   showSites: boolean;
+  /** Country index in focus: other countries' cells are faded. */
+  focus: number | null;
 }
 
 export interface HexMap {
   update(state: MapState): void;
   flyTo(lon: number, lat: number, zoom?: number): void;
+  fitBounds(west: number, south: number, east: number, north: number): void;
   resize(): void;
 }
 
@@ -26,6 +29,7 @@ export function createMap(
   container: HTMLElement,
   basemap: GeoJSON.FeatureCollection,
   h3: string[],
+  country: Uint16Array,
   onSelect: (i: number | null) => void,
   onHover: (i: number | null, x: number, y: number) => void,
   sites: AiSite[] = [],
@@ -64,7 +68,7 @@ export function createMap(
 
   function render(): void {
     if (!state) return;
-    const { scores, range, selected, showExcluded, showSites } = state;
+    const { scores, range, selected, showExcluded, showSites, focus } = state;
     const [lo, hi] = range;
     const span = hi - lo || 1;
     const colors = new Uint8Array(indices.length * 4);
@@ -72,7 +76,11 @@ export function createMap(
       const s = scores[i];
       let c: number[];
       if (Number.isFinite(s)) c = [...colorFor((s - lo) / span), 235];
-      else c = showExcluded ? EXCLUDED_COLOR : [0, 0, 0, 0];
+      else c = showExcluded ? [...EXCLUDED_COLOR] : [0, 0, 0, 0];
+      if (focus !== null && country[i] !== focus) {
+        // Fade towards white so the focused country reads first.
+        c = [c[0] + (255 - c[0]) * 0.72, c[1] + (255 - c[1]) * 0.72, c[2] + (255 - c[2]) * 0.72, c[3] * 0.55];
+      }
       colors.set(c, i * 4);
     }
     const layers = [
@@ -87,7 +95,7 @@ export function createMap(
         stroked: false,
         pickable: true,
         highPrecision: false,
-        updateTriggers: { getFillColor: [scores, range, showExcluded] },
+        updateTriggers: { getFillColor: [scores, range, showExcluded, focus] },
         onClick: (info) => onSelect(info.index >= 0 ? (info.object as number) : null),
         onHover: (info) => onHover(info.index >= 0 ? (info.object as number) : null, info.x, info.y),
       }),
@@ -140,6 +148,18 @@ export function createMap(
     },
     flyTo(lon, lat, zoom = 5) {
       map.flyTo({ center: [lon, lat], zoom, duration: 1200 });
+    },
+    fitBounds(west, south, east, north) {
+      const pad = Math.round(Math.min(container.clientWidth, container.clientHeight) * 0.1);
+      // On wide screens the country panel covers the right edge: keep the country clear of it.
+      const panel = container.clientWidth > 760 ? 420 : 0;
+      map.fitBounds(
+        [
+          [west, south],
+          [east, north],
+        ],
+        { padding: { top: pad + 90, bottom: pad, left: pad, right: pad + panel }, maxZoom: 5.5, duration: 1200 },
+      );
     },
     resize() {
       map.resize();

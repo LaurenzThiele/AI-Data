@@ -47,6 +47,22 @@ export interface Meta {
   places: string[];
   ranking: { min_cells_region: number; top_n: number };
   attribution: string[];
+  /** Cleaned ATLAS data-centre facilities per country (index-aligned with `countries`). */
+  country_dc?: number[];
+}
+
+/** One curated, sourced fact about a country (config/country_notes.yaml). */
+export interface CountryNote {
+  text: string;
+  source: string;
+  url: string;
+  date: string;
+}
+
+export interface CountryNotes {
+  accessed: string | null;
+  /** Keyed by ISO3 code. */
+  countries: Record<string, { name?: string; notes: CountryNote[] }>;
 }
 
 /** Column-oriented cell table held in typed arrays. */
@@ -77,4 +93,6 @@ export interface AiSite {
   lat: number;
   /** Number of Epoch entries (build phases or separate clusters) at this location. */
   n: number;
+  /** Index into `meta.countries` (via the site's H3 cell), or -1. */
+  c: number;
 }
